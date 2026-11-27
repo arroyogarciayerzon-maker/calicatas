@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f9ec"/>
+      <stop offset="1" stop-color="#d6ead0"/>
+    </linearGradient>
+    <linearGradient id="drop" x1="0.25" y1="0" x2="0.75" y2="1">
+      <stop offset="0" stop-color="#8fdcff"/>
+      <stop offset="0.55" stop-color="#3aa6e8"/>
+      <stop offset="1" stop-color="#1667b8"/>
+    </linearGradient>
+    <radialGradient id="dropGlow" cx="0.5" cy="0.75" r="0.6">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5a8f2e"/>
+      <stop offset="1" stop-color="#244016"/>
+    </linearGradient>
+    <radialGradient id="flesh" cx="0.5" cy="0.62" r="0.62">
+      <stop offset="0" stop-color="#fbf7c6"/>
+      <stop offset="0.55" stop-color="#e3ee9e"/>
+      <stop offset="1" stop-color="#9cc451"/>
+    </radialGradient>
+    <radialGradient id="seed" cx="0.36" cy="0.32" r="0.75">
+      <stop offset="0" stop-color="#c88f5e"/>
+      <stop offset="0.6" stop-color="#8a5431"/>
+      <stop offset="1" stop-color="#5a331b"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#2f6b23"/>
+      <stop offset="1" stop-color="#7bbf3e"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0d3a66" flood-opacity="0.30"/>
+    </filter>
+    <filter id="sh2" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#0b2a10" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="114" fill="url(#bg)"/>
+
+  <!-- water drop -->
+  <g filter="url(#sh)">
+    <path d="M256 44 C256 44 412 212 412 318 C412 404 342 470 256 470 C170 470 100 404 100 318 C100 212 256 44 256 44 Z" fill="url(#drop)"/>
+  </g>
+  <path d="M256 44 C256 44 412 212 412 318 C412 404 342 470 256 470 C170 470 100 404 100 318 C100 212 256 44 256 44 Z" fill="url(#dropGlow)"/>
+  <!-- gloss -->
+  <path d="M150 300 C150 240 192 178 226 132" fill="none" stroke="#ffffff" stroke-opacity="0.7" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="148" cy="342" r="10" fill="#ffffff" fill-opacity="0.7"/>
+
+  <!-- avocado -->
+  <g filter="url(#sh2)">
+    <path d="M262 178 C290 178 302 206 306 234 C310 260 344 282 344 334 C344 388 308 424 262 424 C216 424 180 388 180 334 C180 282 214 260 218 234 C222 206 234 178 262 178 Z" fill="url(#skin)"/>
+  </g>
+  <path d="M262 196 C282 196 290 218 294 242 C298 268 328 288 328 334 C328 378 299 408 262 408 C225 408 196 378 196 334 C196 288 226 268 230 242 C234 218 242 196 262 196 Z" fill="url(#flesh)"/>
+  <!-- seed -->
+  <circle cx="262" cy="336" r="42" fill="url(#seed)"/>
+  <ellipse cx="248" cy="320" rx="13" ry="8" fill="#ffffff" opacity="0.35" transform="rotate(-25 248 320)"/>
+
+  <!-- leaf on stem -->
+  <path d="M262 180 C262 168 264 160 268 152" fill="none" stroke="#3d5e1f" stroke-width="6" stroke-linecap="round"/>
+  <path d="M268 156 C292 124 336 120 356 128 C342 158 304 176 268 156 Z" fill="url(#leaf)"/>
+  <path d="M272 154 C298 144 324 136 348 131" fill="none" stroke="#cfe8a8" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+
+  <!-- small sparkle drops -->
+  <path d="M392 120 C392 120 410 142 410 154 C410 164 402 172 392 172 C382 172 374 164 374 154 C374 142 392 120 392 120 Z" fill="#3aa6e8" opacity="0.85"/>
+  <path d="M120 150 C120 150 132 165 132 173 C132 180 127 185 120 185 C113 185 108 180 108 173 C108 165 120 150 120 150 Z" fill="#3aa6e8" opacity="0.6"/>
+</svg>

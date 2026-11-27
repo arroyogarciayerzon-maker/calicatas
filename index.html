@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d3216">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Calicatas">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Calicatas App · Humedad y Raíces</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --av-950:#142210;--av-900:#1d3216;--av-800:#28441d;--av-700:#355a25;--av-600:#46722f;--av-500:#5f8f3b;
+  --av-400:#8db255;--av-300:#b8cf72;--av-200:#d9e6a8;--av-100:#edf3d3;--av-50:#f6f9ea;
+  --bg:#eef1e8;--card:#ffffff;--ink:#1b2617;--ink-2:#4b5a45;--muted:#7c8a76;--line:#e1e6d8;--line-2:#cfd7c3;
+  --red:#b93a2e;--amber:#b7791f;--amber-100:#fdf3e1;--blue:#2b6cb0;
+  --r:18px;--sh:0 1px 2px rgba(20,34,16,.05),0 6px 18px rgba(20,34,16,.06);
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+  --tabh:66px;--W:560px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#dfe5d6;color:var(--ink);font-size:15px;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
+button{font-family:inherit;color:inherit}
+.hidden{display:none!important}
+.app{max-width:var(--W);margin:0 auto;min-height:100vh;background:var(--bg);position:relative;box-shadow:0 0 40px rgba(0,0,0,.08)}
+
+/* ---------- header ---------- */
+.hdr{position:sticky;top:0;z-index:20;background:linear-gradient(160deg,var(--av-900),var(--av-700));color:#fff;padding:calc(var(--st) + 10px) 14px 12px;display:flex;align-items:center;gap:10px;min-height:calc(var(--st) + 62px)}
+.hdr .back{width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.12);display:grid;place-items:center;cursor:pointer;flex:none}
+.hdr .back svg{width:22px;height:22px}
+.hdr .logo{width:38px;height:38px;flex:none}
+.hdr .tt{flex:1;min-width:0}
+.hdr .tt b{display:block;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr .tt span{display:block;font-size:12px;opacity:.75;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync{font-size:11px;font-weight:600;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);padding:6px 10px;border-radius:999px;white-space:nowrap}
+.sync i{width:7px;height:7px;border-radius:50%;background:var(--av-300);display:inline-block}
+.sync.off i{background:#e9b949}
+.hdr .badge{background:rgba(255,255,255,.16)!important;color:#fff!important}
+
+main{padding:14px 12px calc(var(--tabh) + var(--sb) + 28px)}
+body.editing main{padding-bottom:calc(76px + var(--sb) + 20px)}
+body.pal main{padding-bottom:calc(76px + var(--sb) + 120px)}
+
+/* ---------- tab bar ---------- */
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:var(--W);z-index:30;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 6px calc(6px + var(--sb));height:calc(var(--tabh) + var(--sb))}
+.tabs button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;font-weight:700;color:var(--muted);cursor:pointer;border-radius:12px}
+.tabs button svg{width:24px;height:24px}
+.tabs button.on{color:var(--av-700)}
+.tabs button.on svg{stroke-width:2.4}
+.tabs .fab{position:relative}
+.tabs .fab span.c{width:56px;height:56px;border-radius:18px;background:linear-gradient(150deg,var(--av-600),var(--av-800));color:#fff;display:grid;place-items:center;box-shadow:0 6px 16px rgba(29,50,22,.35);margin-top:-26px;border:4px solid var(--bg)}
+.tabs .fab span.c svg{width:26px;height:26px}
+
+/* ---------- generic ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:12px}
+.card-h{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.card-h h2{margin:0;font-size:15px;font-weight:800}
+.card-h .sub{font-size:12px;color:var(--muted);width:100%}
+.card-h .sp{flex:1}
+.sec-t{font-size:11px;text-transform:uppercase;letter-spacing:.9px;color:var(--av-600);font-weight:800;margin:0 0 10px}
+.grid-f{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.f label{display:block;font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:5px}
+.f label em{font-style:normal;color:var(--muted);font-weight:500}
+.f input,.f select,.f textarea{width:100%;padding:12px;border:1px solid var(--line-2);border-radius:12px;background:#fff;color:var(--ink);font:500 16px 'Plus Jakarta Sans',sans-serif;min-height:48px;-webkit-appearance:none;appearance:none}
+.f select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237c8a76' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:18px;padding-right:34px}
+.f textarea{min-height:96px;resize:vertical}
+.f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:var(--av-500);box-shadow:0 0 0 3px var(--av-100)}
+.f input[readonly]{background:var(--av-50);color:var(--av-800);font-weight:700;font-size:14px}
+.f .hint{font-size:11.5px;color:var(--muted);margin-top:4px}
+.f.req label::after{content:" *";color:var(--red)}
+.f.full{grid-column:1/-1}
+.tw{display:flex;gap:6px}.tw input{flex:1;min-width:0}
+.now{border:1px solid var(--line-2);background:var(--av-50);color:var(--av-700);border-radius:12px;padding:0 10px;font-weight:700;font-size:12px;cursor:pointer;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;border-radius:14px;padding:12px 16px;font-weight:700;font-size:14.5px;cursor:pointer;background:var(--av-100);color:var(--av-800);white-space:nowrap;min-height:48px}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--av-700);color:#fff}
+.btn.ghost{background:#fff;border-color:var(--line-2);color:var(--ink)}
+.btn.danger{background:#fff;border-color:#f0c9c4;color:var(--red)}
+.btn.sm{padding:8px 12px;font-size:13px;min-height:38px;border-radius:11px}
+.btn.block{width:100%}
+.btn svg{width:18px;height:18px}
+.btn:disabled{opacity:.4}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.badge.borrador{background:#eef0ea;color:#5d6a57}
+.badge.completa{background:var(--amber-100);color:var(--amber)}
+.badge.aprobada{background:var(--av-100);color:var(--av-700)}
+.toast{position:fixed;left:50%;bottom:calc(var(--tabh) + var(--sb) + 16px);transform:translateX(-50%) translateY(10px);background:var(--av-950);color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:60;width:max-content;max-width:88vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast.show{opacity:1;transform:translateX(-50%)}
+body.pal .toast{bottom:calc(76px + var(--sb) + 110px)}
+
+/* ---------- home ---------- */
+.hello{margin:2px 4px 12px}
+.hello b{font-size:20px;font-weight:800;display:block}
+.hello span{font-size:13px;color:var(--muted)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;margin:0 -12px;padding-left:14px;padding-right:14px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{border:1px solid var(--line-2);background:#fff;border-radius:999px;padding:9px 15px;font-weight:700;font-size:13px;cursor:pointer;color:var(--ink-2);white-space:nowrap;flex:none}
+.chip.on{background:var(--av-700);color:#fff;border-color:var(--av-700)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.kpi .l{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.kpi .v{font-size:26px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums;color:var(--av-900)}
+.kpi .v small{font-size:13px;font-weight:600;color:var(--muted)}
+.kpi .d{font-size:11.5px;color:var(--muted);margin-top:2px}
+.kpi.dark{background:linear-gradient(140deg,var(--av-800),var(--av-600));border:0}
+.kpi.dark .l,.kpi.dark .d{color:rgba(255,255,255,.75)}.kpi.dark .v{color:#fff}
+.install{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(140deg,#fff,var(--av-50));border:1px solid var(--av-200)}
+.install .ic{width:42px;height:42px;border-radius:12px;background:var(--av-100);display:grid;place-items:center;flex:none;color:var(--av-700)}
+.install .ic svg{width:22px;height:22px}
+.install b{font-size:14px;display:block;margin-bottom:4px}
+.install p{margin:0;font-size:12.5px;color:var(--ink-2);line-height:1.5}
+.install .x{border:0;background:transparent;color:var(--muted);font-size:20px;cursor:pointer;padding:0 4px;line-height:1}
+.chart-legend{display:flex;gap:12px;font-size:12px;color:var(--ink-2);flex-wrap:wrap}
+.chart-legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.chart-wrap{position:relative}
+.tip{position:absolute;pointer-events:none;background:var(--av-950);color:#fff;font-size:12px;padding:7px 10px;border-radius:8px;white-space:nowrap;opacity:0;transition:opacity .1s;z-index:5}
+.lnk{border:0;background:transparent;color:var(--av-700);font-weight:700;font-size:13px;cursor:pointer;padding:4px}
+
+/* ---------- list ---------- */
+.search{position:relative;margin-bottom:10px}
+.search input{width:100%;padding:13px 14px 13px 42px;border:1px solid var(--line-2);border-radius:14px;background:#fff;font:500 16px 'Plus Jakarta Sans',sans-serif;color:var(--ink)}
+.search input:focus{outline:none;border-color:var(--av-500);box-shadow:0 0 0 3px var(--av-100)}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted)}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.filters .f select{min-height:44px;padding:10px 30px 10px 12px;font-size:14px}
+.list-h{display:flex;align-items:center;margin:4px 4px 10px;font-size:13px;color:var(--muted);font-weight:600}
+.list-h .sp{flex:1}
+.evs{display:grid;gap:10px}
+.ev{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:14px;box-shadow:var(--sh);cursor:pointer}
+.ev:active{background:var(--av-50)}
+.ev-top{display:flex;align-items:center;gap:8px}
+.ev-top b{font-size:15.5px;font-weight:800;flex:1}
+.ev-sub{font-size:13px;color:var(--ink-2);margin-top:3px;font-weight:600}
+.ev-bot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ev-bot .when{font-size:12px;color:var(--muted)}
+.mini-h{display:inline-flex;gap:3px}
+.mini-h span{display:inline-block;min-width:40px;text-align:center;padding:3px 0;border-radius:6px;font-weight:700;font-size:11.5px;font-variant-numeric:tabular-nums}
+.empty{padding:36px 10px;text-align:center;color:var(--muted);font-size:13.5px}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+
+/* ---------- editor ---------- */
+.prog{height:5px;background:var(--line);border-radius:5px;overflow:hidden;margin:0 2px 10px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--av-500),var(--av-700));border-radius:5px;transition:width .25s}
+.steps{display:flex;gap:6px;overflow-x:auto;margin:0 -12px 12px;padding:0 12px 2px;scrollbar-width:none}
+.steps::-webkit-scrollbar{display:none}
+.step{flex:none;display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px 6px 6px;cursor:pointer;text-align:left}
+.step .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12px;background:var(--av-50);color:var(--av-700);border:1px solid var(--av-200);flex:none}
+.step .t{font-size:12.5px;font-weight:700;white-space:nowrap}
+.step .s{display:none}
+.step.on{border-color:var(--av-600);background:var(--av-50)}
+.step.on .n{background:var(--av-700);color:#fff;border-color:var(--av-700)}
+.step.done .n{background:var(--av-500);color:#fff;border-color:var(--av-500)}
+.step-title{margin:2px 4px 12px}
+.step-title b{font-size:19px;font-weight:800;display:block}
+.step-title span{font-size:12.5px;color:var(--muted)}
+.pane{display:none}.pane.on{display:block}
+.bar{position:fixed;left:50%;transform:translateX(-50%);width:100%;max-width:var(--W);bottom:0;z-index:30;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 12px calc(10px + var(--sb))}
+.bar-in{display:flex;gap:8px;align-items:center}
+.bar-in .btn{flex:1}
+.bar-in #bPrev{flex:0 0 52px;padding:0}
+
+.scale{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.scale th{background:var(--av-800);color:#fff;font-weight:700;padding:8px;text-align:left;font-size:12px}
+.scale td{padding:8px;border-top:1px solid var(--line)}
+.gchip{display:inline-grid;place-items:center;min-width:32px;height:26px;padding:0 6px;border-radius:7px;font-weight:800;font-size:12.5px}
+
+.photo{border:2px dashed var(--line-2);border-radius:16px;min-height:220px;display:grid;place-items:center;text-align:center;color:var(--muted);cursor:pointer;overflow:hidden;position:relative;background:var(--av-50)}
+.photo img{width:100%;height:100%;object-fit:cover;display:block;max-height:360px}
+.photo .ph-act{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+.photo svg{width:40px;height:40px;color:var(--av-500)}
+
+.vtabs{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 12px;padding:0 16px 2px;scrollbar-width:none}
+.vtabs::-webkit-scrollbar{display:none}
+.vtab{flex:none;border:1px solid var(--line-2);background:#fff;border-radius:999px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer;color:var(--ink-2);display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.vtab .c{font-size:11px;background:var(--av-50);color:var(--av-700);border-radius:999px;padding:1px 7px}
+.vtab.on{background:var(--av-700);color:#fff;border-color:var(--av-700)}
+.vtab.on .c{background:rgba(255,255,255,.2);color:#fff}
+.obs-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.obs-chips .vtab{padding:7px 11px;font-size:12px}
+.pgrid-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff;margin:0 -4px;-webkit-overflow-scrolling:touch}
+table.pg{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100%}
+table.pg th,table.pg td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;text-align:center}
+table.pg th{background:var(--av-50);font-size:11px;font-weight:700;color:var(--ink-2);padding:6px 2px;white-space:nowrap}
+table.pg th.edge{background:#c0392b;color:#fff}
+table.pg th.zero{background:#111;color:#fff}
+table.pg th.avg{background:var(--av-800);color:#fff}
+table.pg th.side{font-size:9.5px;color:var(--muted);font-weight:600;padding:3px 2px;background:#fafbf6}
+table.pg thead th:first-child{position:sticky;left:0;z-index:3}
+table.pg td.dl{background:var(--av-50);font-weight:800;font-size:12px;color:var(--av-800);padding:0 8px;white-space:nowrap;position:sticky;left:0;z-index:2;box-shadow:2px 0 4px rgba(0,0,0,.05)}
+table.pg td.dl small{display:block;font-weight:600;font-size:10px;color:var(--muted)}
+table.pg td.cell{width:56px;min-width:56px;height:52px;position:relative}
+table.pg td.cell input{width:100%;height:100%;border:0;background:transparent;text-align:center;font:700 16px var(--mono);color:inherit;padding:0;caret-color:var(--av-700)}
+table.pg td.cell input:focus{outline:none}
+table.pg td.cell.sel{box-shadow:inset 0 0 0 3px var(--av-800)}
+table.pg td.cell.bad{box-shadow:inset 0 0 0 2px var(--red)}
+table.pg td.av{background:var(--av-50);font:800 13px var(--mono);color:var(--av-900);min-width:70px;padding:0 6px}
+.hose{display:flex;padding:6px 0}
+.hose button{flex:1;min-width:0;height:28px;border:0;border-right:1px solid var(--line);background:transparent;cursor:pointer;font-weight:900;color:var(--blue);font-size:13px;padding:0}
+.hose button:nth-child(3n+1){border-right:1px solid var(--line-2)}
+.hose button.x{background:#e7f0fb}
+.hint-sw{font-size:12px;color:var(--muted);margin:8px 2px 0;display:flex;gap:6px;align-items:center}
+.hint-sw svg{width:16px;height:16px;flex:none}
+.palette{display:flex;gap:6px;align-items:center;margin-top:12px;padding:10px 12px;background:var(--av-50);border:1px solid var(--av-200);border-radius:14px;overflow-x:auto;scrollbar-width:none}
+.palette::-webkit-scrollbar{display:none}
+.palette .lbl{font-size:12px;font-weight:700;color:var(--av-800);margin-right:4px;white-space:nowrap;flex:none}
+.palette button{border:0;border-radius:10px;min-width:46px;height:46px;padding:0 10px;font-weight:800;cursor:pointer;font-size:15px;flex:none}
+.palette button.clr{background:#fff;border:1px solid var(--line-2);color:var(--muted);font-size:13px}
+body.pal .pane.on .palette{position:fixed;left:50%;transform:translateX(-50%);width:100%;max-width:var(--W);bottom:calc(68px + var(--sb));z-index:29;margin:0;border-radius:18px 18px 0 0;border-bottom:0;background:#fff;box-shadow:0 -6px 18px rgba(20,34,16,.10);flex-wrap:wrap;padding:10px 12px 12px}
+body.pal .pane.on .palette .lbl{width:100%;margin:0 0 2px}
+.legend-row{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-2);margin-top:10px;align-items:center}
+.legend-row .sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-3px;margin-right:4px}
+.grad{display:inline-block;width:100px;height:10px;border-radius:5px;vertical-align:middle;margin:0 6px}
+.toggle{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;cursor:pointer;user-select:none}
+.toggle input{display:none}
+.toggle .sl{width:44px;height:26px;border-radius:999px;background:var(--line-2);position:relative;transition:.2s;flex:none}
+.toggle .sl::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.toggle input:checked+.sl{background:var(--av-600)}
+.toggle input:checked+.sl::after{left:21px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line-2);border-radius:12px;overflow:hidden;width:100%;margin-bottom:12px}
+.seg button{border:0;background:#fff;padding:10px 8px;font-weight:700;font-size:12.5px;cursor:pointer;color:var(--ink-2)}
+.seg button.on{background:var(--av-700);color:#fff}
+
+.sig{border:1.5px dashed var(--line-2);border-radius:14px;background:#fff;position:relative;touch-action:none}
+.sig canvas{width:100%;height:180px;display:block;border-radius:14px}
+.sig .ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);pointer-events:none;font-size:13px}
+
+/* ---------- detail ---------- */
+.dhead{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.dhead div{background:#fff;padding:10px 12px}
+.dhead span{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700}
+.dhead b{font-size:14px;font-weight:700}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.hm{overflow-x:auto;margin:0 -4px;-webkit-overflow-scrolling:touch}
+table.hmt{border-collapse:separate;border-spacing:3px;font-size:12px;width:100%;min-width:660px;table-layout:fixed}
+table.hmt col.c0{width:52px}table.hmt col.ca{width:64px}
+table.hmt tr.hz td{height:16px;color:var(--blue);font:900 12px "Plus Jakarta Sans",sans-serif;background:transparent}
+table.hmt th{font-size:10.5px;font-weight:700;color:var(--muted);padding:2px}
+table.hmt th.zero{color:#111}
+table.hmt th.edge{color:#c0392b}
+table.hmt td{height:48px;border-radius:7px;text-align:center;font:700 12px var(--mono);position:relative}
+table.hmt td.dl{background:transparent;font:800 12px 'Plus Jakarta Sans',sans-serif;color:var(--av-800)}
+table.hmt td.av{background:var(--av-100);color:var(--av-900);box-shadow:inset 0 0 0 1px var(--av-200)}
+table.hmt td small{display:block;font-size:10px;opacity:.85;font-weight:600}
+table.hmt td .root{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:12px;height:12px;border-radius:50% 50% 50% 0;rotate:-45deg;background:var(--blue);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);z-index:2}
+.bars{display:grid;gap:10px}
+.bars .b{display:grid;grid-template-columns:52px 1fr 70px;align-items:center;gap:10px;font-size:12.5px}
+.bars .t{height:20px;background:var(--av-50);border-radius:6px;overflow:hidden}
+.bars .t i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--av-500),var(--av-700))}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.dlist{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat span{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.stat b{display:block;font-size:19px;font-weight:800;margin-top:4px;color:var(--av-900);font-variant-numeric:tabular-nums}
+.stat small{font-size:11.5px;color:var(--muted)}
+.dphoto img{width:100%;border-radius:14px;display:block;max-height:340px;object-fit:cover}
+.vobo{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.vobo img{height:70px;border-bottom:1px solid var(--ink-2)}
+.confirm-pop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--red);justify-content:center}
+.swipe-hint{font-size:11.5px;color:var(--muted);margin:6px 2px 0}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header class="hdr" id="hdr">
+  <button class="back hidden" id="hBack" type="button" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <img class="logo" id="hLogo" src="icon.svg" alt="" aria-hidden="true" style="border-radius:10px">
+  <div class="tt" style="cursor:default"><b id="hT">Calicatas</b><span id="hS">Humedad y raíces</span></div>
+  <div id="hR"></div>
+  <div class="sync off" id="sync"><i></i><span id="syncT">Conectando…</span></div>
+</header>
+
+<main>
+<!-- ================= HOME ================= -->
+<section id="vHome">
+  <div class="hello"><b id="helloT">Hola 👋</b><span id="helloS"></span></div>
+  <div class="chips" id="hChips"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card install" id="install">
+    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></div>
+    <div style="flex:1"><b>Ponla en tu pantalla de inicio</b>
+      <p><b style="display:inline;font-size:12.5px">Android:</b> Chrome → menú ⋮ → “Añadir a pantalla de inicio”.<br><b style="display:inline;font-size:12.5px">iPhone:</b> Safari → Compartir → “Agregar a inicio”.<br><b style="display:inline;font-size:12.5px">PC:</b> Chrome o Edge → ícono de instalar en la barra de direcciones.</p>
+      <button class="btn pri sm hidden" id="instBtn" type="button" style="margin-top:10px">Instalar app</button></div>
+    <button class="x" id="instX" type="button" aria-label="Cerrar">×</button>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Humedad por semana</h2><span class="sub">Sensor · promedio del perfil por profundidad</span>
+      <div class="chart-legend"><span><i style="background:#8db255"></i>0.3 m</span><span><i style="background:#46722f"></i>0.6 m</span><span><i style="background:#7a4e2d"></i>0.9 m</span></div></div>
+    <div class="chart-wrap" id="trend"></div>
+  </div>
+  <div class="list-h"><span>Últimas evaluaciones</span><div class="sp"></div><button class="lnk" id="seeAll" type="button">Ver todas ›</button></div>
+  <div class="evs" id="recent"></div>
+</section>
+
+<!-- ================= LIST ================= -->
+<section id="vList" class="hidden">
+  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="qS" placeholder="Buscar parcela, lote, evaluador…" type="search"></div>
+  <div class="filters">
+    <div class="f"><select id="qF" aria-label="Fundo"><option value="">Todos los fundos</option></select></div>
+    <div class="f"><select id="qW" aria-label="Semana"><option value="">Todas las semanas</option></select></div>
+    <div class="f" style="grid-column:1/-1"><select id="qE" aria-label="Estado"><option value="">Todos los estados</option><option value="borrador">Borrador</option><option value="completa">Pendiente V°B°</option><option value="aprobada">Aprobada</option></select></div>
+  </div>
+  <div class="list-h"><span id="cnt"></span><div class="sp"></div><button class="lnk" id="bExpList" type="button">Excel de esta lista ↓</button></div>
+  <div class="evs" id="tb"></div>
+</section>
+
+<!-- ================= EDITOR ================= -->
+<section id="vEdit" class="hidden">
+  <div class="prog"><i id="progI"></i></div>
+  <div class="steps" id="steps"></div>
+  <div class="step-title"><b id="stT"></b><span id="stS"></span></div>
+
+  <div class="pane" data-p="0">
+    <div class="card">
+      <p class="sec-t">Identificación</p>
+      <div class="grid-f">
+        <div class="f req full"><label>Fundo</label><input data-f="fundo" list="dlFundo" autocomplete="off"><datalist id="dlFundo"></datalist></div>
+        <div class="f req"><label>Parcela</label><input data-f="parcela" inputmode="numeric"></div>
+        <div class="f req"><label>Lote</label><input data-f="lote" inputmode="numeric"></div>
+        <div class="f"><label>Turno</label><input data-f="turno" inputmode="numeric"></div>
+      </div>
+    </div>
+    <div class="card">
+      <p class="sec-t">Evaluación</p>
+      <div class="grid-f">
+        <div class="f req"><label>Fecha</label><input data-f="fecha" type="date"></div>
+        <div class="f"><label>Semana <em>(auto)</em></label><input data-f="semana" inputmode="numeric"></div>
+        <div class="f full"><label>Hora de evaluación</label><div class="tw"><input data-f="horaEval" type="time"><button class="now" data-now="horaEval" type="button">Ahora</button></div></div>
+        <div class="f req full"><label>Nombre evaluador</label><input data-f="evaluador" list="dlEval" autocomplete="off"><datalist id="dlEval"></datalist></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pane" data-p="1">
+    <div class="card">
+      <p class="sec-t">Parámetros de riego</p>
+      <div class="grid-f">
+        <div class="f"><label>Q Gotero (l/h)</label><input data-f="qGotero" type="number" step="0.01" inputmode="decimal"></div>
+        <div class="f"><label>CU (%)</label><input data-f="cu" type="number" step="0.1" inputmode="decimal"></div>
+        <div class="f"><label>LR (m³/Ha/día)</label><input data-f="lr" type="number" step="0.1" inputmode="decimal"></div>
+        <div class="f"><label>Ciclos riego/día</label><input data-f="ciclos" type="number" step="1" inputmode="numeric"></div>
+        <div class="f full"><label>Hora inicio riego</label><div class="tw"><input data-f="hIniRiego" type="time"><button class="now" data-now="hIniRiego" type="button">Ahora</button></div></div>
+        <div class="f full"><label>Hora fin riego</label><div class="tw"><input data-f="hFinRiego" type="time"><button class="now" data-now="hFinRiego" type="button">Ahora</button></div></div>
+        <div class="f full"><label>Intervalo de riego (h)</label><input data-f="intervalo" inputmode="decimal" placeholder="Ej. 14"></div>
+        <div class="f full"><label>Duración del riego <em>(calculada)</em></label><input id="cDur" readonly></div>
+        <div class="f full"><label>Horas desde fin de riego <em>(calculada)</em></label><input id="cDesde" readonly></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pane" data-p="2">
+    <div class="card">
+      <div class="card-h"><h2>Foto de la calicata</h2><span class="sub">Toca para tomar la foto o elegirla de la galería</span></div>
+      <div class="photo" id="photo"></div>
+      <input type="file" id="fileFoto" accept="image/*" capture="environment" class="hidden">
+    </div>
+    <div class="card">
+      <div class="f"><label>Observaciones</label><textarea data-f="observaciones" placeholder="Tipo de suelo, compactación, estado del bulbo, etc."></textarea></div>
+      <div class="obs-chips" id="obsChips"></div>
+    </div>
+  </div>
+
+  <div class="pane" data-p="3">
+    <div class="card">
+      <div class="card-h"><h2>Humedad en el perfil</h2><div class="sp"></div>
+        <label class="toggle"><input type="checkbox" id="tgSonda"><span class="sl"></span>Sonda</label>
+        <span class="sub">0.3 · 0.6 · 0.9 m a ambos lados de la manguera (0)</span></div>
+      <div class="vtabs" id="vtH"></div>
+      <div class="pgrid-wrap" id="gH"></div>
+      <div class="hint-sw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M15 8l4 4-4 4"/></svg>Desliza la tabla hacia los lados · fila superior: toca para marcar la manguera (X)</div>
+      <div id="palH"></div>
+      <div class="legend-row" id="lgH"></div>
+    </div>
+  </div>
+
+  <div class="pane" data-p="4">
+    <div class="card">
+      <div class="card-h"><h2>Raíces</h2></div>
+      <div class="seg" id="segRaiz"><button data-m="absorbentes" type="button">Absorbentes (0–10)</button><button data-m="jovenes" type="button">Jóvenes (/ –)</button></div>
+      <div class="vtabs" id="vtR"></div>
+      <div class="pgrid-wrap" id="gR"></div>
+      <div class="hint-sw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M15 8l4 4-4 4"/></svg>Desliza la tabla hacia los lados</div>
+      <div id="palR"></div>
+      <div class="legend-row" id="lgR"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2 id="scRT">Escala de raíces</h2></div>
+      <div id="scaleR"></div>
+      <div id="scaleJ" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <div class="pane" data-p="5">
+    <div class="card">
+      <div class="card-h"><h2>Resumen de la cartilla</h2></div>
+      <div class="dlist" id="sumStats"></div>
+      <div id="sumWarn" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>V°B° Jefe de Producción</h2><span class="sub">Firma de aprobación</span></div>
+      <div class="f" style="margin-bottom:12px"><label>Nombre</label><input data-f="voboNombre" list="dlVobo" autocomplete="off"><datalist id="dlVobo"></datalist></div>
+      <div class="sig" id="sig"><canvas id="sigC"></canvas><div class="ph" id="sigPh">Firma aquí con el dedo</div></div>
+      <div style="display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin-top:10px">
+        <button class="btn ghost" id="sigClr" type="button">Borrar firma</button>
+        <button class="btn pri" id="bApprove" type="button">✓ Dar V°B°</button>
+      </div>
+      <p class="f" style="margin:10px 0 0"><span class="hint" id="voboInfo"></span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DETAIL ================= -->
+<section id="vDet" class="hidden"></section>
+
+<!-- ================= SCALES ================= -->
+<section id="vScale" class="hidden"></section>
+
+<!-- ================= EXPORT ================= -->
+<section id="vExp" class="hidden">
+  <div class="card">
+    <div class="card-h"><h2>Consolidado en Excel</h2><span class="sub">Hoja “Resumen” (una fila por evaluación) y hoja “Detalle” (una fila por posición y profundidad).</span></div>
+    <div class="grid-f">
+      <div class="f"><label>Fundo</label><select id="xF"><option value="">Todos</option></select></div>
+      <div class="f"><label>Semana</label><select id="xW"><option value="">Todas</option></select></div>
+    </div>
+    <p style="font-size:13px;color:var(--ink-2);margin:14px 2px" id="xCnt"></p>
+    <button class="btn pri block" id="bExpAll" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg>Descargar Excel</button>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Una sola evaluación</h2></div>
+    <p style="font-size:13px;color:var(--ink-2);margin:0">Abre la evaluación en <b>Registros</b> y usa los botones <b>Excel</b> o <b>PDF</b> para bajar la cartilla con formato.</p>
+  </div>
+</section>
+</main>
+
+<div class="bar hidden" id="barE"><div class="bar-in">
+  <button class="btn ghost" id="bPrev" type="button" aria-label="Paso anterior">‹</button>
+  <button class="btn" id="bNext" type="button">Siguiente ›</button>
+  <button class="btn pri" id="bSave" type="button">Guardar</button>
+</div></div>
+
+<nav class="tabs" id="tabs">
+  <button data-go="vHome" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
+  <button data-go="vList" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>Registros</button>
+  <button class="fab" id="fab" type="button" aria-label="Nueva evaluación"><span class="c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button>
+  <button data-go="vScale" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/></svg>Escalas</button>
+  <button data-go="vExp" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg>Exportar</button>
+</nav>
+<div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+/* ===== constants from the cartilla ===== */
+const POS=["1.8","1.5","1.2","0.9","0.6","0.3","0","0.3","0.6","0.9","1.2","1.5","1.8"];
+const SIDE=i=>i<6?"Izq.":i>6?"Der.":"Mang.";
+const DEP=["0.3","0.6","0.9"], DK=["d30","d60","d90"];
+const GRADES=[
+ {g:"0", d:"Escurre agua", s:"Saturado", c:"#1f5f99", t:"#fff"},
+ {g:"1a",d:"\"Papa\" en dos dedos", s:"Mojado, + húmedo + frío", c:"#2f86b3", t:"#fff"},
+ {g:"1b",d:"\"Papa\" en dos dedos", s:"Mojado, − húmedo", c:"#3f9d8c", t:"#fff"},
+ {g:"2", d:"\"Papa\" rueda", s:"Húmedo", c:"#4f8a2b", t:"#fff"},
+ {g:"3", d:"\"Papa\" se deshace al rodar", s:"Parcialmente húmedo", c:"#b9b23a", t:"#1b2617"},
+ {g:"4", d:"\"Papa\" no se forma", s:"Ligeramente húmedo", c:"#d58a2c", t:"#fff"},
+ {g:"5", d:"Arena suelta", s:"Seco, punto de marchitez", c:"#9b4f26", t:"#fff"}];
+const GMAP=Object.fromEntries(GRADES.map(x=>[x.g,x]));
+const ROOTPCT=["0%","1 – 10%","11 – 20%","21 – 30%","31 – 40%","41 – 50%","51 – 60%","61 – 70%","71 – 80%","81 – 90%","91 – 100%"];
+const HUM_VARS=[
+ {k:"tacto",l:"Al tacto (Ar)",type:"grade"},
+ {k:"hum",l:"Sensor · Hum. %",type:"num",dec:1,min:0,max:100,scale:"hum"},
+ {k:"ce",l:"Sensor · CE",type:"num",dec:3,min:0,max:20,scale:"ce"},
+ {k:"sHum",l:"Sonda · Hum. %",type:"num",dec:1,min:0,max:100,scale:"hum",sonda:1},
+ {k:"sCe",l:"Sonda · CE",type:"num",dec:3,min:0,max:20,scale:"ce",sonda:1}];
+const ROOT_VARS=()=>[
+ {k:"sosten",l:"Sostén (0–10)",type:"int10",scale:"root"},
+ cur.raizModo==="jovenes"?{k:"absorb",l:"Jóvenes (/ –)",type:"pres"}:{k:"absorb",l:"Absorbentes (0–10)",type:"int10",scale:"root2"},
+ {k:"prof",l:"Profundidad (cm)",type:"prof"}];
+const FUNDOS=["AGROMAS","FRUSOL II","MAR VERDE"];
+const OBS_Q=["Suelo arenoso","Suelo arenoso suelto","Suelo franco arenoso","Bulbo uniforme","Bulbo irregular","Compactación","Encharcamiento","Presencia de piedras"];
+const STEPS=[["Datos generales","Fundo, lote, fecha y evaluador"],["Riego","Gotero, CU, LR y horas de riego"],["Calicata","Foto del perfil y observaciones"],["Humedad","Al tacto, sensor y sonda"],["Raíces","Sostén, absorbentes y profundidad"],["Cierre y V°B°","Resumen y firma de aprobación"]];
+const COLL="calicatas";
+const FIELDS=["fundo","parcela","lote","turno","fecha","semana","horaEval","evaluador","qGotero","cu","lr","ciclos","hIniRiego","hFinRiego","intervalo","observaciones","voboNombre"];
+
+/* ===== helpers ===== */
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pad=n=>String(n).padStart(2,"0");
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const nowHM=()=>{const d=new Date();return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtF=f=>{if(!f)return "—";const[y,m,d]=f.split("-");return `${d}/${m}/${y}`};
+function isoWeek(s){if(!s)return "";const d=new Date(s+"T12:00:00");const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7)}
+const toMin=h=>{if(!h||!/^\d{1,2}:\d{2}/.test(h))return null;const[a,b]=h.split(":").map(Number);return a*60+b};
+const hDiff=(a,b)=>{const x=toMin(a),y=toMin(b);return x==null||y==null?null:((y-x+1440)%1440)};
+const fmtMin=m=>m==null?"":`${Math.floor(m/60)} h ${pad(m%60)} min (${(m/60).toFixed(2)} h)`;
+const num=v=>{if(v===""||v==null)return null;const n=Number(String(v).replace(",","."));return isFinite(n)?n:null};
+const mean=a=>{const v=a.map(num).filter(x=>x!=null);return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
+const fx=(v,d)=>v==null?"—":v.toFixed(d);
+function mode(a){const c={};a.filter(x=>x!==""&&x!=null).forEach(x=>c[x]=(c[x]||0)+1);let b=null,m=0;for(const k in c)if(c[k]>m){m=c[k];b=k}return b}
+function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2800)}
+function hex2rgb(h){h=h.replace("#","");if(h.length===3)h=h.split("").map(c=>c+c).join("");return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}
+function mix(a,b,t){const A=hex2rgb(a),B=hex2rgb(b);return "#"+A.map((x,i)=>pad(Math.round(x+(B[i]-x)*t).toString(16))).join("")}
+function ramp(stops,t){t=Math.max(0,Math.min(1,t));const n=stops.length-1,i=Math.min(n-1,Math.floor(t*n));return mix(stops[i],stops[i+1],t*n-i)}
+const lum=h=>{const[r,g,b]=hex2rgb(h);return(0.299*r+0.587*g+0.114*b)/255};
+const SCALES={
+ hum:{stops:["#efe6cc","#d9e6a8","#8db255","#46722f","#1d3216"],min:5,max:35,unit:"%",label:"Humedad"},
+ ce:{stops:["#f6f9ea","#e8d9b8","#c49a6c","#7a4e2d"],min:0,max:1,unit:"dS/m",label:"CE"},
+ root:{stops:["#ffffff","#d9e6a8","#8db255","#355a25"],min:0,max:10,unit:"",label:"Sostén"},
+ root2:{stops:["#ffffff","#f3e9df","#c49a6c","#7a4e2d"],min:0,max:10,unit:"",label:"Absorbentes"}};
+function colorFor(scale,v){const s=SCALES[scale];const n=num(v);if(n==null)return null;return ramp(s.stops,(n-s.min)/(s.max-s.min))}
+const badgeTxt=e=>e.estado==="aprobada"?"✓ Aprobada":e.estado==="completa"?"Pend. V°B°":"Borrador";
+
+/* ===== model ===== */
+const grid=()=>({d30:Array(13).fill(""),d60:Array(13).fill(""),d90:Array(13).fill("")});
+function blank(){const o={id:uid(),estado:"borrador",creado:null,actualizado:null,foto:"",firma:"",voboFecha:"",manguera:[],sondaOn:false,raizModo:"absorbentes",prof:Array(13).fill("")};
+  FIELDS.forEach(f=>o[f]="");o.fecha=today();o.semana=String(isoWeek(o.fecha));o.horaEval=nowHM();
+  ["tacto","hum","ce","sHum","sCe","sosten","absorb"].forEach(k=>o[k]=grid());return o}
+function normalize(o){const b=blank();for(const k in b)if(o[k]===undefined)o[k]=b[k];
+  ["tacto","hum","ce","sHum","sCe","sosten","absorb"].forEach(k=>{if(!o[k]||typeof o[k]!=="object")o[k]=grid();DK.forEach(d=>{if(!Array.isArray(o[k][d]))o[k][d]=Array(13).fill("");while(o[k][d].length<13)o[k][d].push("")})});
+  if(!Array.isArray(o.prof))o.prof=Array(13).fill("");if(!Array.isArray(o.manguera))o.manguera=[];return o}
+function stats(e){
+  const s={};
+  s.humD=DK.map(d=>mean(e.hum[d]));s.ceD=DK.map(d=>mean(e.ce[d]));
+  s.sHumD=DK.map(d=>mean(e.sHum[d]));s.sCeD=DK.map(d=>mean(e.sCe[d]));
+  s.hum=mean(DK.flatMap(d=>e.hum[d]));s.ce=mean(DK.flatMap(d=>e.ce[d]));
+  s.tactoD=DK.map(d=>mode(e.tacto[d]));s.tacto=mode(DK.flatMap(d=>e.tacto[d]));
+  s.sostD=DK.map(d=>mean(e.sosten[d]));s.sost=mean(DK.flatMap(d=>e.sosten[d]));
+  if(e.raizModo==="jovenes"){s.absD=DK.map(d=>{const v=e.absorb[d].filter(x=>x==="/"||x==="-");return v.length?100*v.filter(x=>x==="/").length/v.length:null});s.abs=null}
+  else{s.absD=DK.map(d=>mean(e.absorb[d]));s.abs=mean(DK.flatMap(d=>e.absorb[d]))}
+  s.prof=mean(e.prof);s.profMax=Math.max(...e.prof.map(num).filter(x=>x!=null),-Infinity);if(!isFinite(s.profMax))s.profMax=null;
+  s.fill=k=>DK.reduce((a,d)=>a+e[k][d].filter(x=>x!==""&&x!=null).length,0);
+  return s;
+}
+
+/* ===== state ===== */
+let all=[],cloud=[],db=null,dl=null,cur=blank(),step=0,hVar="tacto",rVar="sosten",focusCell=null,readOnlyDb=false,homeF="",hBackFn=null,curView="vHome";
+const IMG={};
+const LS_LOCAL="calic_local_v1",LS_DRAFT="calic_draft_v1",LS_INST="calic_hide_install";
+
+/* ===== header & navigation ===== */
+function setHdr(o){
+  $("#hT").textContent=o.t;$("#hS").textContent=o.s||"";$("#hS").classList.toggle("hidden",!o.s);
+  hBackFn=o.back||null;$("#hBack").classList.toggle("hidden",!o.back);$("#hLogo").classList.toggle("hidden",!!o.back);
+  $("#hR").innerHTML=o.right||"";$("#sync").classList.toggle("hidden",!o.sync);
+}
+$("#hBack").onclick=()=>{if(hBackFn)hBackFn()};
+const VIEWS=["vHome","vList","vEdit","vDet","vScale","vExp"];
+function view(v){
+  VIEWS.forEach(id=>$("#"+id).classList.toggle("hidden",id!==v));curView=v;
+  const ed=v==="vEdit";$("#barE").classList.toggle("hidden",!ed);$("#tabs").classList.toggle("hidden",ed);
+  document.body.classList.toggle("editing",ed);if(!ed)document.body.classList.remove("pal");
+  const tabOf={vHome:"vHome",vList:"vList",vDet:"vList",vScale:"vScale",vExp:"vExp"};
+  $$("#tabs [data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===tabOf[v]));
+  window.scrollTo(0,0);
+  if(v==="vHome")requestAnimationFrame(()=>renderTrend(homeList()));
+}
+function go(v){
+  if(v==="vHome"){renderHome();view(v);setHdr({t:"Calicatas",s:"Humedad y raíces",sync:true})}
+  else if(v==="vList"){renderList();view(v);setHdr({t:"Registros",s:"Evaluaciones guardadas",sync:true})}
+  else if(v==="vScale"){renderScales();view(v);setHdr({t:"Escalas",s:"Referencia para campo"})}
+  else if(v==="vExp"){renderExp();view(v);setHdr({t:"Exportar",s:"Descarga en Excel"})}
+}
+$$("#tabs [data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+$("#fab").onclick=()=>openEditor(null);
+$("#seeAll").onclick=()=>go("vList");
+$("#instX").onclick=()=>{lsSet(LS_INST,1);$("#install").classList.add("hidden")};
+if(lsGet(LS_INST,0))$("#install").classList.add("hidden");
+
+/* ===== filters ===== */
+function fillFilters(){
+  const fs=[...new Set(FUNDOS.concat(all.map(e=>e.fundo).filter(Boolean)))];
+  const ws=[...new Set(all.map(e=>String(e.semana||"")).filter(Boolean))].sort((a,b)=>b-a);
+  const setSel=(id,first,opts)=>{const k=$(id).value;$(id).innerHTML=first+opts;$(id).value=k};
+  setSel("#qF",'<option value="">Todos los fundos</option>',fs.map(f=>`<option>${esc(f)}</option>`).join(""));
+  setSel("#qW",'<option value="">Todas las semanas</option>',ws.map(w=>`<option value="${esc(w)}">Semana ${esc(w)}</option>`).join(""));
+  setSel("#xF",'<option value="">Todos</option>',fs.map(f=>`<option>${esc(f)}</option>`).join(""));
+  setSel("#xW",'<option value="">Todas</option>',ws.map(w=>`<option value="${esc(w)}">Semana ${esc(w)}</option>`).join(""));
+  $("#dlFundo").innerHTML=fs.map(f=>`<option>${esc(f)}</option>`).join("");
+  $("#dlEval").innerHTML=[...new Set(all.map(e=>e.evaluador).filter(Boolean))].map(f=>`<option>${esc(f)}</option>`).join("");
+  $("#dlVobo").innerHTML=[...new Set(all.map(e=>e.voboNombre).filter(Boolean))].map(f=>`<option>${esc(f)}</option>`).join("");
+}
+const sortL=L=>L.sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")||(b.horaEval||"").localeCompare(a.horaEval||""));
+function filtered(){const q=$("#qS").value.trim().toLowerCase(),f=$("#qF").value,w=$("#qW").value,st=$("#qE").value;
+  return sortL(all.filter(e=>(!f||e.fundo===f)&&(!w||String(e.semana)===w)&&(!st||e.estado===st)&&(!q||[e.fundo,e.parcela,e.lote,e.turno,e.evaluador,e.observaciones].join(" ").toLowerCase().includes(q))))}
+function expList(){const f=$("#xF").value,w=$("#xW").value;return sortL(all.filter(e=>(!f||e.fundo===f)&&(!w||String(e.semana)===w)))}
+const homeList=()=>sortL(all.filter(e=>!homeF||e.fundo===homeF));
+["#qS","#qF","#qW","#qE"].forEach(s=>$(s).addEventListener("input",renderList));
+["#xF","#xW"].forEach(s=>$(s).addEventListener("input",renderExp));
+
+/* ===== home & list ===== */
+function humChip(v){if(v==null)return `<span style="background:#f1f3ec;color:#9aa595">—</span>`;const c=colorFor("hum",v);return `<span style="background:${c};color:${lum(c)>.6?"#1b2617":"#fff"}">${v.toFixed(1)}</span>`}
+function evCard(e){const s=stats(e);return `<button class="ev" data-id="${esc(e.id)}" type="button">
+  <div class="ev-top"><b>${esc(e.fundo||"—")}</b><span class="badge ${e.estado}">${badgeTxt(e)}</span></div>
+  <div class="ev-sub">Parcela ${esc(e.parcela||"—")} · Lote ${esc(e.lote||"—")}${e.turno?" · Turno "+esc(e.turno):""}</div>
+  <div class="ev-bot"><span class="when">${fmtF(e.fecha)} · Sem. ${esc(e.semana||"—")} · ${esc(e.horaEval||"")}<br>${esc(e.evaluador||"")}</span><span class="mini-h" title="Humedad sensor 0.3 · 0.6 · 0.9 m">${s.humD.map(humChip).join("")}</span></div></button>`}
+function renderHome(){
+  fillFilters();
+  const fs=[...new Set(FUNDOS.concat(all.map(e=>e.fundo).filter(Boolean)))];
+  $("#hChips").innerHTML=[["","Todos"]].concat(fs.map(f=>[f,f])).map(([v,l])=>`<button class="chip ${homeF===v?"on":""}" data-hf="${esc(v)}" type="button">${esc(l)}</button>`).join("");
+  const L=homeList(),S=L.map(stats);
+  const h=mean(S.map(s=>s.hum)),c=mean(S.map(s=>s.ce)),pend=L.filter(e=>e.estado==="completa").length,apr=L.filter(e=>e.estado==="aprobada").length;
+  const hr=new Date().getHours();$("#helloT").textContent=(hr<12?"Buenos días":hr<19?"Buenas tardes":"Buenas noches");
+  $("#helloS").textContent=`Semana ${isoWeek(today())} · ${new Date().toLocaleDateString("es-PE",{weekday:"long",day:"numeric",month:"long"})}`;
+  $("#kpis").innerHTML=`
+   <div class="kpi dark"><div class="l">Evaluaciones</div><div class="v">${L.length}</div><div class="d">${new Set(L.map(e=>e.fundo+"|"+e.lote)).size} lotes</div></div>
+   <div class="kpi"><div class="l">Pend. V°B°</div><div class="v">${pend}</div><div class="d">${apr} aprobadas</div></div>
+   <div class="kpi"><div class="l">Humedad</div><div class="v">${fx(h,1)}<small> %</small></div><div class="d">Sensor, promedio</div></div>
+   <div class="kpi"><div class="l">CE</div><div class="v">${fx(c,2)}<small> dS/m</small></div><div class="d">Sensor, promedio</div></div>`;
+  $("#recent").innerHTML=L.length?L.slice(0,5).map(evCard).join(""):`<div class="card empty"><b>Aún no hay evaluaciones</b>Toca el botón <b>+</b> para registrar la primera.</div>`;
+  renderTrend(L);
+}
+$("#hChips").addEventListener("click",ev=>{const b=ev.target.closest("[data-hf]");if(!b)return;homeF=b.dataset.hf;renderHome()});
+function renderList(){
+  fillFilters();const L=filtered();
+  $("#cnt").textContent=`${L.length} de ${all.length} evaluaciones`;
+  $("#tb").innerHTML=L.length?L.map(evCard).join(""):`<div class="card empty"><b>${all.length?"Sin resultados":"Aún no hay evaluaciones"}</b>${all.length?"Prueba con otros filtros.":"Toca el botón + para registrar la primera."}</div>`;
+}
+["#tb","#recent"].forEach(s=>$(s).addEventListener("click",ev=>{const r=ev.target.closest(".ev");if(r)openDetail(r.dataset.id)}));
+function renderExp(){fillFilters();const n=expList().length;$("#xCnt").innerHTML=`Se exportarán <b>${n}</b> evaluación${n===1?"":"es"}.`}
+
+function renderTrend(L){
+  const box=$("#trend");if(!box||!box.offsetParent)return;const by={};
+  L.forEach(e=>{const w=Number(e.semana);if(!w)return;const s=stats(e);(by[w]=by[w]||[[],[],[]]);s.humD.forEach((v,i)=>{if(v!=null)by[w][i].push(v)})});
+  const W=Object.keys(by).map(Number).sort((a,b)=>a-b).slice(-10);
+  if(W.length<1){box.innerHTML='<div class="empty" style="padding:22px">El gráfico aparece cuando haya lecturas de humedad del sensor.</div>';return}
+  const series=[0,1,2].map(i=>W.map(w=>mean(by[w][i])));
+  const vals=series.flat().filter(v=>v!=null);if(!vals.length){box.innerHTML='<div class="empty" style="padding:22px">El gráfico aparece cuando haya lecturas de humedad del sensor.</div>';return}
+  let mn=Math.floor(Math.min(...vals)-2),mx=Math.ceil(Math.max(...vals)+2);if(mn<0)mn=0;
+  const w=Math.max(box.clientWidth,280),h=200,pl=34,pr=10,pt=12,pb=26;
+  const X=i=>W.length===1?pl+(w-pl-pr)/2:pl+i*(w-pl-pr)/(W.length-1),Y=v=>pt+(1-(v-mn)/(mx-mn||1))*(h-pt-pb);
+  const cols=["#8db255","#46722f","#7a4e2d"];
+  let svg=`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block">`;
+  for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4,y=Y(v);svg+=`<line x1="${pl}" x2="${w-pr}" y1="${y}" y2="${y}" stroke="#e1e6d8"/><text x="${pl-6}" y="${y+4}" font-size="10.5" text-anchor="end" fill="#7c8a76">${v.toFixed(0)}%</text>`}
+  W.forEach((wk,i)=>svg+=`<text x="${X(i)}" y="${h-8}" font-size="10.5" text-anchor="middle" fill="#7c8a76">S${wk}</text>`);
+  series.forEach((s,k)=>{let d="";s.forEach((v,i)=>{if(v==null)return;d+=(d?"L":"M")+X(i)+" "+Y(v)});svg+=`<path d="${d}" fill="none" stroke="${cols[k]}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    s.forEach((v,i)=>{if(v!=null)svg+=`<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="#fff" stroke="${cols[k]}" stroke-width="2"/>`})});
+  const cw=W.length===1?60:Math.max(24,(w-pl-pr)/(W.length-1));
+  W.forEach((wk,i)=>svg+=`<rect x="${X(i)-cw/2}" y="${pt}" width="${cw}" height="${h-pt-pb}" fill="transparent" data-i="${i}"/>`);
+  svg+="</svg>";box.innerHTML=svg+'<div class="tip" id="tip"></div>';
+  const tip=$("#tip");
+  const show=i=>{tip.innerHTML=`<b>Semana ${W[i]}</b><br>`+["0.3 m","0.6 m","0.9 m"].map((l,k)=>`${l}: ${fx(series[k][i],1)} %`).join("<br>");tip.style.left=Math.max(0,Math.min(X(i)+10,w-120))+"px";tip.style.top="10px";tip.style.opacity=1};
+  box.querySelectorAll("rect[data-i]").forEach(r=>{r.addEventListener("pointerenter",()=>show(+r.dataset.i));r.addEventListener("click",()=>show(+r.dataset.i));r.addEventListener("pointerleave",()=>tip.style.opacity=0)});
+}
+window.addEventListener("resize",()=>{if(curView==="vHome")renderTrend(homeList())});
+
+/* ===== scales view ===== */
+function gradeTable(){return `<table class="scale"><tr><th style="width:56px">Grado</th><th>Descripción</th><th>Significado</th></tr>`+GRADES.map(g=>`<tr><td><span class="gchip" style="background:${g.c};color:${g.t}">${g.g}</span></td><td>${esc(g.d)}</td><td>${esc(g.s)}</td></tr>`).join("")+`</table>`}
+function rootTable(){return `<table class="scale"><tr><th style="width:70px">Grado</th><th>% de raíces</th></tr>`+ROOTPCT.map((p,i)=>`<tr><td><span class="gchip" style="background:${colorFor("root",i)};color:${i>5?"#fff":"#1b2617"};border:1px solid var(--line)">${i}</span></td><td>${p}</td></tr>`).join("")+`</table>`}
+const youngTable=()=>`<table class="scale"><tr><th colspan="2">Raíces jóvenes</th></tr><tr><td>Presencia</td><td><b>/</b></td></tr><tr><td>Ausencia</td><td><b>–</b></td></tr></table>`;
+function renderScales(){$("#vScale").innerHTML=`
+  <div class="card"><div class="card-h"><h2>Grados de humedad al tacto (Ar)</h2></div>${gradeTable()}</div>
+  <div class="card"><div class="card-h"><h2>Raíces de sostén y absorbentes</h2><span class="sub">Escala 0 – 10</span></div>${rootTable()}<div style="margin-top:12px">${youngTable()}</div></div>
+  <div class="card"><div class="card-h"><h2>Leyenda del perfil</h2></div><div class="legend-row" style="margin:0"><span><b style="color:var(--blue)">X</b> Posición de manguera</span><span><span class="sw" style="background:var(--blue);border-radius:50% 50% 50% 0;transform:rotate(-45deg);width:11px;height:11px"></span>Profundidad de raíces</span><span>Distancias 0.3 a 1.8 m a cada lado de la manguera (0) · profundidades 0.3, 0.6 y 0.9 m</span></div></div>`}
+
+/* ===== editor ===== */
+function exitEdit(){if(cur.creado&&all.find(x=>x.id===cur.id))openDetail(cur.id);else go("vHome")}
+function openEditor(id){
+  if(id){const e=all.find(x=>x.id===id);cur=normalize(JSON.parse(JSON.stringify(e)))}
+  else{const d=lsGet(LS_DRAFT,null);cur=d&&!d.creado?normalize(d):blank();const last=all[0];if(!cur.evaluador&&last){cur.evaluador=last.evaluador||"";cur.fundo=cur.fundo||last.fundo||""}}
+  step=0;hVar="tacto";rVar="sosten";fillFilters();view("vEdit");bindFields();renderSteps();renderPane();
+}
+function edHdr(){setHdr({t:cur.creado?`${cur.fundo||"—"} · Lote ${cur.lote||"—"}`:"Nueva evaluación",s:cur.creado?`Editando · ${fmtF(cur.fecha)}`:"Cartilla de calicata",back:exitEdit,right:`<span class="badge ${cur.estado}">${badgeTxt(cur)}</span>`})}
+function bindFields(){
+  $$("[data-f]").forEach(el=>{el.value=cur[el.dataset.f]??""});
+  $("#tgSonda").checked=!!cur.sondaOn;
+  edHdr();calcRiego();renderPhoto();loadSig();voboInfo();
+}
+$$("[data-f]").forEach(el=>el.addEventListener("input",()=>{
+  cur[el.dataset.f]=el.value;
+  if(el.dataset.f==="fecha"){cur.semana=String(isoWeek(cur.fecha));$('[data-f="semana"]').value=cur.semana}
+  calcRiego();draft();renderSteps(true);
+}));
+$$("[data-now]").forEach(b=>b.onclick=()=>{const k=b.dataset.now;cur[k]=nowHM();$(`[data-f="${k}"]`).value=cur[k];calcRiego();draft()});
+function calcRiego(){$("#cDur").value=fmtMin(hDiff(cur.hIniRiego,cur.hFinRiego));$("#cDesde").value=fmtMin(hDiff(cur.hFinRiego,cur.horaEval))}
+let dT;function draft(){clearTimeout(dT);dT=setTimeout(()=>{if(!cur.creado)lsSet(LS_DRAFT,cur)},400)}
+
+function stepDone(i){const s=stats(cur);
+  return [!!(cur.fundo&&cur.parcela&&cur.lote&&cur.fecha&&cur.evaluador),
+    !!(cur.qGotero||cur.lr||cur.hIniRiego),!!(cur.foto||cur.observaciones),
+    s.fill("tacto")+s.fill("hum")>0,s.fill("sosten")+s.fill("absorb")>0||cur.prof.some(x=>x!==""),!!cur.firma][i]}
+function renderSteps(quiet){
+  $("#steps").innerHTML=STEPS.map((s,i)=>`<button class="step ${i===step?"on":""} ${stepDone(i)?"done":""}" data-s="${i}" type="button"><span class="n">${stepDone(i)&&i!==step?"✓":i+1}</span><span class="t">${s[0]}</span></button>`).join("");
+  $("#progI").style.width=((step+1)/STEPS.length*100)+"%";
+  $("#stT").textContent=`${step+1}. ${STEPS[step][0]}`;$("#stS").textContent=STEPS[step][1];
+  $("#bPrev").disabled=step===0;$("#bNext").classList.toggle("hidden",step===STEPS.length-1);
+  if(!quiet){const on=$("#steps .step.on");if(on){const sc=$("#steps");sc.scrollLeft=on.offsetLeft-sc.clientWidth/2+on.clientWidth/2}}
+}
+$("#steps").onclick=ev=>{const b=ev.target.closest("[data-s]");if(b){step=+b.dataset.s;renderSteps();renderPane();window.scrollTo(0,0)}};
+$("#bPrev").onclick=()=>{if(step>0){step--;renderSteps();renderPane();window.scrollTo(0,0)}};
+$("#bNext").onclick=()=>{if(step<STEPS.length-1){step++;renderSteps();renderPane();window.scrollTo(0,0)}};
+function renderPane(){$$(".pane").forEach(p=>p.classList.toggle("on",+p.dataset.p===step));
+  document.body.classList.remove("pal");
+  if(step===2)renderObsChips();
+  if(step===3)renderHum();if(step===4)renderRoot();if(step===5){renderSummary();sizeSig()}}
+
+/* photo */
+function renderPhoto(){const p=$("#photo");
+  if(cur.foto==="@foto"&&!imgSrc(cur,"foto")){const id=cur.id;imgOf(cur,"foto").then(s=>{if(s&&cur.id===id)renderPhoto()})}
+  p.innerHTML=cur.foto?`<img src="${imgSrc(cur,"foto")}" alt="Foto de la calicata"><div class="ph-act"><button class="btn ghost sm" id="phCh" type="button">Cambiar</button><button class="btn danger sm" id="phDel" type="button">Quitar</button></div>`
+   :`<div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><div style="font-weight:800;color:var(--ink-2);margin-top:6px">Tomar foto</div><div style="font-size:12px">o elegir de la galería</div></div>`}
+$("#photo").addEventListener("click",ev=>{if(ev.target.id==="phDel"){cur.foto="";renderPhoto();draft();return}$("#fileFoto").click()});
+$("#fileFoto").addEventListener("change",async ev=>{const f=ev.target.files[0];if(!f)return;try{cur.foto=await compress(f,1100,.62);renderPhoto();draft();renderSteps(true)}catch(e){toast("No se pudo leer la imagen")}ev.target.value=""});
+function compress(file,max,q){return new Promise((res,rej)=>{const img=new Image();const u=URL.createObjectURL(file);img.onload=()=>{let{width:w,height:h}=img;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);URL.revokeObjectURL(u);let out=c.toDataURL("image/jpeg",q);if(out.length>170000)out=c.toDataURL("image/jpeg",.45);if(out.length>170000){const c2=document.createElement("canvas");c2.width=w*.7;c2.height=h*.7;c2.getContext("2d").drawImage(c,0,0,c2.width,c2.height);out=c2.toDataURL("image/jpeg",.5)}res(out)};img.onerror=rej;img.src=u})}
+function renderObsChips(){$("#obsChips").innerHTML=OBS_Q.map(o=>`<button class="vtab" data-o="${esc(o)}" type="button">+ ${esc(o)}</button>`).join("")}
+$("#obsChips").onclick=ev=>{const b=ev.target.closest("[data-o]");if(!b)return;const t=$('[data-f="observaciones"]');t.value=(t.value?t.value.replace(/\s+$/,"")+". ":"")+b.dataset.o;cur.observaciones=t.value;draft();renderSteps(true)};
+
+/* ===== profile grid ===== */
+function hoseRow(){let h='<div class="hose" id="hose">';for(let i=0;i<37;i++){const x=(-1.8+i*.1).toFixed(1);h+=`<button type="button" data-h="${i}" class="${cur.manguera.includes(i)?"x":""}" title="${x} m">${cur.manguera.includes(i)?"X":""}</button>`}return h+"</div>"}
+function gridHTML(v){
+  const avgCol=v.type!=="prof";
+  const ac=v.type==="grade"?"Predom.":v.type==="pres"?"% Pres.":"Prom.";
+  let h=`<table class="pg"><thead><tr><th style="min-width:64px">Mang.</th><td colspan="13" style="padding:0 2px">${hoseRow()}</td>${avgCol?'<th></th>':''}</tr>
+   <tr><th>Prof.</th>${POS.map((p,i)=>`<th class="${i===0||i===12?"edge":i===6?"zero":""}">${p==="0"?"0":p+" m"}</th>`).join("")}${avgCol?`<th class="avg">${ac}</th>`:""}</tr>
+   <tr><th class="side"></th>${POS.map((p,i)=>`<th class="side">${SIDE(i)}</th>`).join("")}${avgCol?'<th class="side"></th>':""}</tr></thead><tbody>`;
+  if(v.type==="prof"){
+    h+=`<tr><td class="dl">Prof.<small>raíces cm</small></td>${POS.map((p,i)=>cellHTML(v,null,i,cur.prof[i])).join("")}</tr>`;
+  }else DK.forEach((d,r)=>{h+=`<tr><td class="dl">${DEP[r]} m<small>${v.k==="tacto"?"Ar":""}</small></td>${POS.map((p,i)=>cellHTML(v,d,i,cur[v.k][d][i])).join("")}<td class="av" id="av-${v.k}-${d}">${avgText(v,d)}</td></tr>`});
+  return h+"</tbody></table>";
+}
+function cellStyle(v,val){
+  if(val===""||val==null)return "";
+  if(v.type==="grade"){const g=GMAP[val];return g?`background:${g.c};color:${g.t}`:""}
+  if(v.type==="pres")return val==="/"?"background:#e7f3dc;color:#355a25":"background:#f4f4f1;color:#7c8a76";
+  if(v.type==="prof"){const n=num(val);return n==null?"":`background:${ramp(["#e7f0fb","#2b6cb0"],n/120)};color:${n>60?"#fff":"#1b2617"}`}
+  const c=colorFor(v.scale,val);return c?`background:${c};color:${lum(c)>.6?"#1b2617":"#fff"}`:""}
+function valid(v,val){if(val===""||val==null)return true;
+  if(v.type==="grade")return !!GMAP[val];if(v.type==="pres")return val==="/"||val==="-";
+  const n=num(val);if(n==null)return false;if(v.type==="int10")return Number.isInteger(n)&&n>=0&&n<=10;if(v.type==="prof")return n>=0&&n<=300;return n>=v.min&&n<=v.max}
+function cellHTML(v,d,i,val){const bad=!valid(v,val);const im=v.type==="num"||v.type==="prof"?"decimal":"none";
+  return `<td class="cell ${bad?"bad":""}" style="${bad?"":cellStyle(v,val)}"><input data-k="${v.k}" data-d="${d||""}" data-i="${i}" value="${esc(val)}" inputmode="${im}" autocomplete="off" aria-label="${esc(v.l)} ${d?DEP[DK.indexOf(d)]+" m":""} posición ${POS[i]} ${SIDE(i)}"></td>`}
+function avgText(v,d){const a=cur[v.k][d];
+  if(v.type==="grade")return mode(a)??"—";
+  if(v.type==="pres"){const x=a.filter(z=>z==="/"||z==="-");return x.length?Math.round(100*x.filter(z=>z==="/").length/x.length)+"%":"—"}
+  const m=mean(a.filter((x,i)=>valid(v,x)));return m==null?"—":m.toFixed(v.type==="int10"?1:v.dec+1)}
+function legendHTML(v){
+  if(v.type==="grade")return GRADES.map(g=>`<span><span class="sw" style="background:${g.c}"></span><b>${g.g}</b> ${esc(g.s)}</span>`).join("");
+  if(v.type==="pres")return `<span><b>/</b> Presencia</span><span><b>–</b> Ausencia</span>`;
+  if(v.type==="prof")return `<span>Profundidad máxima con raíces en cada posición (cm).</span>`;
+  const s=SCALES[v.scale];return `<span>${s.label}: ${s.min}${s.unit==="%"?"%":""}<span class="grad" style="background:linear-gradient(90deg,${s.stops.join(",")})"></span>${s.max}${s.unit==="%"?"%":" "+s.unit}</span><span>Rojo = fuera de rango</span>`}
+function paletteHTML(v){
+  let opts=null;
+  if(v.type==="grade")opts=GRADES.map(g=>({v:g.g,c:g.c,t:g.t}));
+  else if(v.type==="int10")opts=[...Array(11).keys()].map(n=>({v:String(n),c:colorFor(v.scale,n)||"#fff",t:n>5?"#fff":"#1b2617"}));
+  else if(v.type==="pres")opts=[{v:"/",c:"#e7f3dc",t:"#355a25"},{v:"-",c:"#f4f4f1",t:"#7c8a76"}];
+  if(!opts)return "";
+  return `<div class="palette"><span class="lbl">Toca una celda y elige el valor:</span>${opts.map(o=>`<button type="button" data-pv="${o.v}" style="background:${o.c};color:${o.t};border:1px solid rgba(0,0,0,.08)">${o.v==="-"?"–":o.v}</button>`).join("")}<button type="button" class="clr" data-pv="">Borrar</button></div>`}
+function vtabs(vars,act){return vars.map(v=>{const c=v.type==="prof"?cur.prof.filter(x=>x!=="").length:DK.reduce((a,d)=>a+cur[v.k][d].filter(x=>x!=="").length,0);const tot=v.type==="prof"?13:39;return `<button class="vtab ${v.k===act?"on":""}" data-v="${v.k}" type="button">${esc(v.l)} <span class="c">${c}/${tot}</span></button>`}).join("")}
+
+function renderHum(){const vars=HUM_VARS.filter(v=>!v.sonda||cur.sondaOn);if(!vars.find(v=>v.k===hVar))hVar="tacto";const v=vars.find(x=>x.k===hVar);
+  $("#vtH").innerHTML=vtabs(vars,hVar);$("#gH").innerHTML=gridHTML(v);const p=paletteHTML(v);$("#palH").innerHTML=p;$("#lgH").innerHTML=legendHTML(v);focusCell=null;
+  document.body.classList.toggle("pal",!!p)}
+function renderRoot(){$$("#segRaiz button").forEach(b=>b.classList.toggle("on",b.dataset.m===cur.raizModo));
+  const vars=ROOT_VARS();const v=vars.find(x=>x.k===rVar)||vars[0];rVar=v.k;
+  $("#vtR").innerHTML=vtabs(vars,rVar);$("#gR").innerHTML=gridHTML(v);const p=paletteHTML(v);$("#palR").innerHTML=p;$("#lgR").innerHTML=legendHTML(v);focusCell=null;
+  document.body.classList.toggle("pal",!!p);
+  $("#scRT").textContent=cur.raizModo==="jovenes"?"Escala de raíces de sostén":"Escala de raíces de sostén y absorbentes";
+  $("#scaleR").innerHTML=rootTable();
+  $("#scaleJ").innerHTML=cur.raizModo==="jovenes"?youngTable():""}
+$("#segRaiz").onclick=ev=>{const b=ev.target.closest("[data-m]");if(!b||b.dataset.m===cur.raizModo)return;
+  const has=DK.some(d=>cur.absorb[d].some(x=>x!==""));cur.raizModo=b.dataset.m;if(has){cur.absorb=grid();toast("Se limpió la tabla anterior: cambió la escala")}renderRoot();draft()};
+$("#tgSonda").onchange=ev=>{cur.sondaOn=ev.target.checked;if(!cur.sondaOn&&hVar.startsWith("s"))hVar="tacto";renderHum();draft()};
+["#vtH","#vtR"].forEach(s=>$(s).onclick=ev=>{const b=ev.target.closest("[data-v]");if(!b)return;if(s==="#vtH"){hVar=b.dataset.v;renderHum()}else{rVar=b.dataset.v;renderRoot()}});
+
+function curVar(k){return HUM_VARS.concat(ROOT_VARS()).find(v=>v.k===k)}
+function setCell(inp,val){const v=curVar(inp.dataset.k),d=inp.dataset.d,i=+inp.dataset.i;
+  if(v.type==="grade"){val=String(val).trim().toLowerCase();if(val==="1")val="1a"}
+  if(v.type==="pres"){val=String(val).trim();if(val==="–"||val==="—")val="-"}
+  if(v.type==="num"||v.type==="int10"||v.type==="prof")val=String(val).replace(",",".").trim();
+  if(v.type==="prof")cur.prof[i]=val;else cur[v.k][d][i]=val;
+  inp.value=val;const td=inp.parentElement;const ok=valid(v,val);td.classList.toggle("bad",!ok);td.setAttribute("style",ok?cellStyle(v,val):"");
+  if(d){const a=$(`#av-${v.k}-${d}`);if(a)a.textContent=avgText(v,d)}
+  const tabs=v.k==="sosten"||v.k==="absorb"||v.k==="prof"?"#vtR":"#vtH";const tb=$(`${tabs} [data-v="${v.k}"] .c`);
+  if(tb){const c=v.type==="prof"?cur.prof.filter(x=>x!=="").length:DK.reduce((a,dd)=>a+cur[v.k][dd].filter(x=>x!=="").length,0);tb.textContent=`${c}/${v.type==="prof"?13:39}`}
+  draft();
+}
+function selCell(inp){$$("td.cell.sel").forEach(t=>t.classList.remove("sel"));focusCell=inp;if(inp){inp.parentElement.classList.add("sel");
+  const wrap=inp.closest(".pgrid-wrap"),td=inp.parentElement;if(wrap){const l=td.offsetLeft-70,r=td.offsetLeft+td.offsetWidth;if(l<wrap.scrollLeft)wrap.scrollLeft=l;else if(r>wrap.scrollLeft+wrap.clientWidth)wrap.scrollLeft=r-wrap.clientWidth+10}
+  const pane=inp.closest(".pane"),lbl=pane&&pane.querySelector(".palette .lbl");if(lbl)lbl.textContent=`Celda ${inp.dataset.d?DEP[DK.indexOf(inp.dataset.d)]+" m · ":""}${POS[inp.dataset.i]} m ${SIDE(+inp.dataset.i)}`}}
+function moveNext(inp){const all=[...inp.closest("table").querySelectorAll("td.cell input")];const n=all[all.indexOf(inp)+1];if(n){if(n.inputMode==="none")selCell(n);else{n.focus();n.select&&n.select()}}}
+["#gH","#gR"].forEach(s=>{const g=$(s);
+  g.addEventListener("input",ev=>{if(ev.target.dataset.k)setCell(ev.target,ev.target.value)});
+  g.addEventListener("focusin",ev=>{if(ev.target.dataset.k)selCell(ev.target)});
+  g.addEventListener("keydown",ev=>{const t=ev.target;if(!t.dataset.k)return;if(ev.key==="Enter"){ev.preventDefault();moveNext(t)}
+    const all=[...g.querySelectorAll("td.cell input")],ix=all.indexOf(t);
+    if(ev.key==="ArrowDown"&&all[ix+13]){ev.preventDefault();all[ix+13].focus()}if(ev.key==="ArrowUp"&&all[ix-13]){ev.preventDefault();all[ix-13].focus()}});
+  g.addEventListener("click",ev=>{const b=ev.target.closest("[data-h]");if(!b)return;const i=+b.dataset.h;const k=cur.manguera.indexOf(i);if(k>=0)cur.manguera.splice(k,1);else cur.manguera.push(i);cur.manguera.sort((a,b)=>a-b);
+    $$(`[data-h="${i}"]`).forEach(x=>{x.classList.toggle("x",k<0);x.textContent=k<0?"X":""});draft()});
+});
+["#palH","#palR"].forEach(s=>{$(s).addEventListener("pointerdown",ev=>{if(ev.target.closest("[data-pv]"))ev.preventDefault()});
+  $(s).addEventListener("click",ev=>{const b=ev.target.closest("[data-pv]");if(!b)return;if(!focusCell||!document.body.contains(focusCell)){toast("Primero toca una celda de la tabla");return}
+  setCell(focusCell,b.dataset.pv);const f=focusCell;if(b.dataset.pv!=="")moveNext(f);else selCell(f)})});
+
+/* ===== summary + signature ===== */
+function renderSummary(){const s=stats(cur);
+  const st=(l,v,sm)=>`<div class="stat"><span>${l}</span><b>${v}</b><small>${sm||""}</small></div>`;
+  $("#sumStats").innerHTML=
+    st("Grado predom.",s.tacto?`<span class="gchip" style="background:${GMAP[s.tacto].c};color:${GMAP[s.tacto].t}">${s.tacto}</span>`:"—",s.tacto?GMAP[s.tacto].s:"Sin lecturas al tacto")+
+    st("Humedad sensor",s.hum!=null?s.hum.toFixed(1)+" %":"—",s.humD.map((v,i)=>`${DEP[i]}: ${fx(v,1)}`).join(" · "))+
+    st("CE sensor",s.ce!=null?s.ce.toFixed(3):"—","dS/m")+
+    (cur.sondaOn?st("Humedad sonda",fx(mean(DK.flatMap(d=>cur.sHum[d])),1)+" %",s.sHumD.map((v,i)=>`${DEP[i]}: ${fx(v,1)}`).join(" · ")):"")+
+    st("Raíces sostén",fx(s.sost,1),"Promedio 0–10")+
+    st(cur.raizModo==="jovenes"?"Raíces jóvenes":"Absorbentes",cur.raizModo==="jovenes"?s.absD.map(v=>v==null?"—":Math.round(v)+"%").join(" · "):fx(s.abs,1),cur.raizModo==="jovenes"?"% presencia por prof.":"Promedio 0–10")+
+    st("Prof. raíces",s.prof!=null?s.prof.toFixed(0)+" cm":"—",s.profMax!=null?`Máx. ${s.profMax} cm`:"")+
+    st("Manguera",cur.manguera.length?cur.manguera.map(i=>(-1.8+i*.1).toFixed(1)).join(", ")+" m":"—","Marcas X");
+  const w=[];
+  if(!stepDone(0))w.push("Faltan datos obligatorios: fundo, parcela, lote, fecha y evaluador.");
+  if(!s.fill("tacto"))w.push("No hay grados de humedad al tacto.");
+  if(!s.fill("hum"))w.push("No hay lecturas de humedad del sensor.");
+  if(!cur.manguera.length)w.push("No se marcó la posición de la manguera.");
+  if(!cur.foto)w.push("Falta la foto de la calicata.");
+  const bad=HUM_VARS.concat(ROOT_VARS()).some(v=>v.type==="prof"?cur.prof.some(x=>!valid(v,x)):DK.some(d=>cur[v.k][d].some(x=>!valid(v,x))));
+  if(bad)w.push("Hay celdas con valores fuera de rango (marcadas en rojo).");
+  $("#sumWarn").innerHTML=w.length?`<div style="background:var(--amber-100);color:var(--amber);border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:600;line-height:1.5">${w.map(x=>"• "+esc(x)).join("<br>")}</div>`:`<div style="background:var(--av-100);color:var(--av-700);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700">✓ Cartilla completa</div>`;
+}
+const sc=$("#sigC");let sctx,drawing=false,sigDirty=false;
+function sizeSig(){const r=sc.getBoundingClientRect();if(!r.width)return;const dpr=window.devicePixelRatio||1;sc.width=r.width*dpr;sc.height=180*dpr;sctx=sc.getContext("2d");sctx.scale(dpr,dpr);sctx.lineWidth=2.4;sctx.lineCap="round";sctx.lineJoin="round";sctx.strokeStyle="#1d3216";loadSig()}
+function loadSig(){$("#sigPh").classList.toggle("hidden",!!cur.firma);if(!sctx)return;sctx.clearRect(0,0,sc.width,sc.height);
+  if(cur.firma==="@firma"&&!imgSrc(cur,"firma")){const id=cur.id;imgOf(cur,"firma").then(s=>{if(s&&cur.id===id)loadSig()});return}
+  if(cur.firma){const im=new Image();im.onload=()=>{const r=sc.getBoundingClientRect();const k=Math.min(r.width/im.width,180/im.height);sctx.drawImage(im,(r.width-im.width*k)/2,(180-im.height*k)/2,im.width*k,im.height*k)};im.src=imgSrc(cur,"firma")}}
+const ptr=e=>{const r=sc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+sc.addEventListener("pointerdown",e=>{if(!sctx)sizeSig();if(!sctx)return;drawing=true;sigDirty=false;sc.setPointerCapture(e.pointerId);const[x,y]=ptr(e);sctx.beginPath();sctx.moveTo(x,y);$("#sigPh").classList.add("hidden")});
+sc.addEventListener("pointermove",e=>{if(!drawing)return;const[x,y]=ptr(e);sctx.lineTo(x,y);sctx.stroke();sigDirty=true});
+const endSig=()=>{if(!drawing)return;drawing=false;if(sigDirty){cur.firma=trimSig();draft();renderSteps(true)}};
+sc.addEventListener("pointerup",endSig);sc.addEventListener("pointercancel",endSig);
+$("#sigClr").onclick=()=>{cur.firma="";cur.voboFecha="";if(cur.estado==="aprobada")cur.estado="completa";loadSig();voboInfo();draft();renderSteps(true);edHdr()};
+function trimSig(){const c=document.createElement("canvas");c.width=600;c.height=180;const x=c.getContext("2d");x.drawImage(sc,0,0,c.width,c.height);return c.toDataURL("image/png")}
+function voboInfo(){$("#voboInfo").textContent=cur.estado==="aprobada"?`Aprobada por ${cur.voboNombre} el ${cur.voboFecha}`:"Al guardar queda “Pendiente de V°B°”; se aprueba con nombre y firma del Jefe de Producción."}
+$("#bApprove").onclick=async()=>{if(!cur.voboNombre){toast("Ingresa el nombre del Jefe de Producción");return}if(!cur.firma){toast("Falta la firma");return}
+  cur.estado="aprobada";cur.voboFecha=`${fmtF(today())} ${nowHM()}`;await doSave(true)};
+
+/* ===== save ===== */
+$("#bSave").onclick=()=>doSave(false);
+let saving=false;
+async function doSave(approve){
+  if(saving)return;
+  if(!(cur.fundo&&cur.parcela&&cur.lote&&cur.fecha)){toast("Completa fundo, parcela, lote y fecha");step=0;renderSteps();renderPane();return}
+  if(!approve&&cur.estado!=="aprobada")cur.estado=stepDone(0)&&stats(cur).fill("hum")+stats(cur).fill("tacto")>0?"completa":"borrador";
+  const n=new Date().toISOString();cur.creado=cur.creado||n;cur.actualizado=n;
+  const body=JSON.parse(JSON.stringify(cur));
+  if(JSON.stringify(body).length>250000){toast("La foto es muy pesada; cámbiala por una más liviana");return}
+  saving=true;$("#bSave").disabled=true;
+  let where="local";
+  try{
+    if(db&&!readOnlyDb){try{await db.collection(COLL).doc(cur.id).set(body);where="nube"}catch(e){if(e&&e.code==="quota_exceeded"){toast("Almacenamiento lleno: elimina evaluaciones antiguas");return}if(e&&(e.code==="invalid_argument"||e.code==="permission_denied"))readOnlyDb=true}}
+    if(where==="local"){const L=lsGet(LS_LOCAL,{});L[cur.id]=body;lsSet(LS_LOCAL,L)}
+    else{const L=lsGet(LS_LOCAL,{});if(L[cur.id]){delete L[cur.id];lsSet(LS_LOCAL,L)}}
+    try{localStorage.removeItem(LS_DRAFT)}catch(e){}
+    upsert(body);toast(approve?"✓ Evaluación aprobada":where==="nube"?"✓ Evaluación guardada":"Guardada solo en este dispositivo");openDetail(cur.id);
+  }finally{saving=false;$("#bSave").disabled=false}
+}
+function upsert(b){const i=cloud.findIndex(x=>x.id===b.id);if(db&&!readOnlyDb){if(i>=0)cloud[i]=b;else cloud.push(b)}merge()}
+function merge(){const L=Object.values(lsGet(LS_LOCAL,{}));const ids=new Set(cloud.map(x=>x.id));all=cloud.concat(L.filter(x=>!ids.has(x.id))).map(normalize);all.sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""))}
+async function removeEval(id){const L=lsGet(LS_LOCAL,{});if(L[id]){delete L[id];lsSet(LS_LOCAL,L)}if(db){try{await db.collection(COLL).doc(id).delete()}catch(e){}}cloud=cloud.filter(x=>x.id!==id);merge();go("vList");toast("Evaluación eliminada")}
+
+/* ===== detail ===== */
+function hmTable(e,k,type){
+  const v=HUM_VARS.concat([{k:"sosten",type:"int10",scale:"root"},{k:"absorb",type:e.raizModo==="jovenes"?"pres":"int10",scale:"root2"}]).find(x=>x.k===k)||{k,type};
+  const prev=cur;cur=e;
+  const fmtV=(val,kk)=>{if(val==="")return "·";if(val==="-")return "–";const n=num(val);if(n==null||kk==="tacto"||kk==="absorb"&&e.raizModo==="jovenes")return esc(val);return kk==="ce"||kk==="sCe"?n.toFixed(3):(kk==="hum"||kk==="sHum")?n.toFixed(1):String(+n.toFixed(2))};
+  let h=`<div class="hm"><table class="hmt"><colgroup><col class="c0">${"<col>".repeat(13)}<col class="ca"></colgroup><tr class="hz"><td></td>${POS.map((p,j)=>`<td>${e.manguera.some(i=>Math.round(i/3)===j)?"X":""}</td>`).join("")}<td></td></tr><tr><th></th>${POS.map((p,i)=>`<th class="${i===0||i===12?"edge":i===6?"zero":""}">${p}</th>`).join("")}<th>${type==="grade"?"Predom.":type==="pres"?"% Pres.":"Prom."}</th></tr>`;
+  DK.forEach((d,r)=>{h+=`<tr><td class="dl">${DEP[r]} m</td>`+POS.map((p,i)=>{const val=e[k][d][i];let sub="";
+     if(k==="hum"&&e.ce[d][i]!=="")sub=`<small>${fmtV(e.ce[d][i],"ce")}</small>`;
+     if(k==="sHum"&&e.sCe[d][i]!=="")sub=`<small>${fmtV(e.sCe[d][i],"ce")}</small>`;
+     if(k==="sosten"&&e.absorb[d][i]!=="")sub=`<small>${e.raizModo==="jovenes"?"jóv. ":"abs. "}${esc(e.absorb[d][i]==="-"?"–":e.absorb[d][i])}</small>`;
+     let root="";if(k==="sosten"){const pr=num(e.prof[i]);if(pr!=null){const lvl=pr<=30?0:pr<=60?1:2;if(lvl===r)root='<span class="root" title="Profundidad de raíces: '+pr+' cm"></span>'}}
+     const stl=val===""?"background:#f4f6ef;color:#b5bdaf":cellStyle(v,val);return `<td style="${stl}">${fmtV(val,k)}${sub}${root}</td>`}).join("")+`<td class="av">${avgText(v,d)}</td></tr>`});
+  cur=prev;
+  return h+"</table></div>";
+}
+function openDetail(id){
+  const e=all.find(x=>x.id===id);if(!e){go("vList");return}
+  const s=stats(e);
+  const kv=(l,v)=>`<div><span>${l}</span><b>${esc(v||"—")}</b></div>`;
+  const bars=(arr,dec,unit,max)=>`<div class="bars">${arr.map((v,i)=>`<div class="b"><b>${DEP[i]} m</b><div class="t"><i style="width:${v==null?0:Math.min(100,100*v/max)}%"></i></div><span class="num">${fx(v,dec)} ${unit}</span></div>`).join("")}</div>`;
+  const swipe='<p class="swipe-hint">← Desliza para ver todas las posiciones →</p>';
+  $("#vDet").innerHTML=`
+   <div class="acts">
+     <button class="btn pri" id="dEdit" type="button">✎ Editar</button>
+     <button class="btn ghost" id="dDup" type="button">⧉ Duplicar</button>
+     <button class="btn" id="dXls" type="button">Excel</button>
+     <button class="btn" id="dPdf" type="button">PDF</button>
+   </div>
+   <div class="card"><div class="dhead">
+     ${kv("Fundo",e.fundo)}${kv("Parcela / Lote",`${e.parcela||"—"} / ${e.lote||"—"}`)}${kv("Turno",e.turno)}${kv("Semana",e.semana)}
+     ${kv("Fecha",fmtF(e.fecha))}${kv("Hora",e.horaEval)}
+     <div style="grid-column:1/-1"><span>Evaluador</span><b>${esc(e.evaluador||"—")}</b></div>
+   </div>
+   <p class="sec-t" style="margin:16px 0 8px">Riego</p>
+   <div class="dhead">
+     ${kv("Q gotero (l/h)",e.qGotero)}${kv("CU (%)",e.cu)}${kv("LR (m³/Ha/día)",e.lr)}${kv("Ciclos/día",e.ciclos)}
+     ${kv("Inicio riego",e.hIniRiego)}${kv("Fin riego",e.hFinRiego)}${kv("Intervalo (h)",e.intervalo)}${kv("Duración",fmtMin(hDiff(e.hIniRiego,e.hFinRiego)).split(" (")[0])}
+   </div>${e.observaciones?`<p style="margin:12px 2px 0;font-size:13.5px;line-height:1.5"><b>Observaciones:</b> ${esc(e.observaciones)}</p>`:""}</div>
+   <div class="card"><div class="card-h"><h2>Indicadores</h2></div><div class="dlist">
+     <div class="stat"><span>Grado predom.</span><b>${s.tacto?`<span class="gchip" style="background:${GMAP[s.tacto].c};color:${GMAP[s.tacto].t}">${s.tacto}</span>`:"—"}</b><small>${s.tacto?GMAP[s.tacto].s:""}</small></div>
+     <div class="stat"><span>Humedad</span><b>${fx(s.hum,1)} %</b><small>sensor</small></div>
+     <div class="stat"><span>CE</span><b>${fx(s.ce,3)}</b><small>dS/m</small></div>
+     <div class="stat"><span>Raíces sostén</span><b>${fx(s.sost,1)}</b><small>escala 0–10</small></div>
+     <div class="stat"><span>Prof. raíces</span><b>${s.prof!=null?s.prof.toFixed(0)+" cm":"—"}</b><small>${s.profMax!=null?"máx. "+s.profMax+" cm":""}</small></div>
+     <div class="stat"><span>Manguera</span><b style="font-size:14px">${e.manguera.length?e.manguera.map(i=>(-1.8+i*.1).toFixed(1)).join(" · ")+" m":"—"}</b></div>
+   </div>
+   <p class="sec-t" style="margin-top:18px">Humedad sensor por profundidad</p>${bars(s.humD,1,"%",40)}
+   <p class="sec-t" style="margin-top:16px">CE sensor por profundidad</p>${bars(s.ceD,3,"",1)}</div>
+   <div class="card dphoto"><div class="card-h"><h2>Calicata</h2></div>${e.foto?`<img id="dFoto" src="${imgSrc(e,"foto")}" alt="Foto de la calicata">`:'<div class="empty">Sin foto</div>'}</div>
+   <div class="card"><div class="card-h"><h2>Humedad al tacto (Ar)</h2></div>${hmTable(e,"tacto","grade")}${swipe}
+     <div class="legend-row">${legendHTML(HUM_VARS[0])}</div></div>
+   <div class="card"><div class="card-h"><h2>Sensor · Humedad y CE</h2><span class="sub">Número grande: humedad (%) · pequeño: CE (dS/m)</span></div>${hmTable(e,"hum","num")}${swipe}</div>
+   ${e.sondaOn?`<div class="card"><div class="card-h"><h2>Sonda · Humedad y CE</h2></div>${hmTable(e,"sHum","num")}${swipe}</div>`:""}
+   <div class="card"><div class="card-h"><h2>Raíces de sostén</h2><span class="sub">Grande: sostén (0–10) · pequeño: ${e.raizModo==="jovenes"?"raíces jóvenes":"absorbentes"} · <span style="color:var(--blue);font-weight:800">●</span> profundidad de raíces</span></div>${hmTable(e,"sosten","int10")}${swipe}
+     <div class="legend-row"><span>Prof. de raíces (cm): ${e.prof.map((p,i)=>p===""?"":`${POS[i]}${SIDE(i)[0]}=${esc(p)}`).filter(Boolean).join(" · ")||"—"}</span></div></div>
+   <div class="card"><div class="card-h"><h2>V°B° Jefe de Producción</h2></div>
+     <div class="vobo">${e.firma?`<img id="dFirma" src="${imgSrc(e,"firma")}" alt="Firma">`:""}<div><b>${esc(e.voboNombre||"—")}</b><div style="font-size:12.5px;color:var(--muted)">${e.estado==="aprobada"?"Aprobado el "+esc(e.voboFecha):"Pendiente de aprobación"}</div></div></div></div>
+   <div id="dDelW" style="margin:18px 0 6px"><button class="btn danger block" id="dDel" type="button">Eliminar evaluación</button></div>`;
+  [["foto","#dFoto"],["firma","#dFirma"]].forEach(([f,sel])=>{if(e[f]&&!imgSrc(e,f))imgOf(e,f).then(s=>{const im=$(sel);if(s&&im)im.src=s})});
+  $("#dEdit").onclick=()=>openEditor(e.id);
+  $("#dXls").onclick=()=>exportXlsx(e);$("#dPdf").onclick=()=>exportPdf(e);
+  $("#dDup").onclick=()=>{const n=normalize(JSON.parse(JSON.stringify(e)));const b=blank();
+    Object.assign(n,{id:b.id,estado:"borrador",creado:null,actualizado:null,foto:"",firma:"",voboFecha:"",voboNombre:"",lote:"",parcela:"",observaciones:"",manguera:[],prof:b.prof,horaEval:nowHM()});
+    ["tacto","hum","ce","sHum","sCe","sosten","absorb"].forEach(k=>n[k]=grid());cur=n;step=0;fillFilters();view("vEdit");bindFields();renderSteps();renderPane();toast("Se copiaron fundo, turno, fecha y datos de riego")};
+  $("#dDel").onclick=()=>{$("#dDelW").innerHTML=`<div class="confirm-pop">¿Eliminar definitivamente? <button class="btn danger sm" id="dDelY" type="button">Sí, eliminar</button><button class="btn ghost sm" id="dDelN" type="button">No</button></div>`;
+    $("#dDelY").onclick=()=>removeEval(e.id);$("#dDelN").onclick=()=>openDetail(e.id)};
+  view("vDet");
+  setHdr({t:`${e.fundo||"—"} · Lote ${e.lote||"—"}`,s:`${fmtF(e.fecha)} · Sem. ${e.semana||"—"} · Parcela ${e.parcela||"—"}`,back:()=>go("vList"),right:`<span class="badge ${e.estado}">${badgeTxt(e)}</span>`});
+}
+
+/* ===== downloads ===== */
+const fname=(e,x)=>`Calicata_${(e.fundo||"").replace(/\s+/g,"")}_P${e.parcela}_L${e.lote}_${e.fecha}.${x}`;
+async function save(filename,data){try{const blob=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("Descarga lista")}catch(err){toast("No se pudo descargar")}}
+
+/* --- Excel: cartilla --- */
+const XC={dark:"FF1D3216",mid:"FF355A25",light:"FFEDF3D3",pale:"FFF6F9EA",red:"FFC00000",blk:"FF111111",line:"FFB8C4AA",white:"FFFFFFFF"};
+const fill=a=>({type:"pattern",pattern:"solid",fgColor:{argb:a}});
+const bd={top:{style:"thin",color:{argb:XC.line}},left:{style:"thin",color:{argb:XC.line}},bottom:{style:"thin",color:{argb:XC.line}},right:{style:"thin",color:{argb:XC.line}}};
+const argb=h=>"FF"+h.replace("#","").toUpperCase();
+async function exportXlsx(e){
+  if(typeof ExcelJS==="undefined"){toast("No cargó la librería de Excel");return}
+  try{
+  const foto=await imgOf(e,"foto"),firma=await imgOf(e,"firma");
+  const wb=new ExcelJS.Workbook();wb.creator="Calicatas App";wb.calcProperties.fullCalcOnLoad=true;
+  const ws=wb.addWorksheet("Cartilla",{pageSetup:{paperSize:9,orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.3,right:.3,top:.4,bottom:.4,header:.2,footer:.2}},views:[{showGridLines:false}]});
+  ws.columns=[{width:24},...Array(13).fill({width:8.2}),{width:11}];
+  const C=c=>String.fromCharCode(65+c);
+  let r=1;
+  ws.mergeCells(`A${r}:O${r}`);Object.assign(ws.getCell(`A${r}`),{value:"EVALUACIÓN DE GRADOS DE HUMEDAD AL TACTO, PROFUNDIDAD Y DISTRIBUCIÓN DE RAICES EN EL PERFIL DEL SUELO",font:{bold:true,color:{argb:XC.white},size:12},fill:fill(XC.dark),alignment:{horizontal:"center",vertical:"middle"}});ws.getRow(r).height=26;r+=2;
+  const L=[["FUNDO:",e.fundo],["PARCELA:",e.parcela],["LOTE:",e.lote],["TURNO:",e.turno],["FECHA EVAL.:",fmtF(e.fecha)],["SEMANA EVAL.:",e.semana],["HORA EVAL.:",e.horaEval],["NOMBRE EVALUADOR:",e.evaluador]];
+  const R=[["Q Gotero (l/h):",num(e.qGotero)??e.qGotero],["CU (%):",num(e.cu)??e.cu],["LR (m3/Ha/dia) :",num(e.lr)??e.lr],["Ciclos Riego / Dia",num(e.ciclos)??e.ciclos],["Hora Inicio Riego:",e.hIniRiego],["Hora Fin Riego:",e.hFinRiego],["Intervalo de Riego (h):",num(e.intervalo)??e.intervalo],["OBSERVACIONES:",e.observaciones]];
+  L.forEach((p,i)=>{const rr=r+i;
+    ws.getCell(`A${rr}`).value=p[0];ws.mergeCells(`B${rr}:F${rr}`);ws.getCell(`B${rr}`).value=p[1]||"";
+    ws.mergeCells(`H${rr}:J${rr}`);ws.getCell(`H${rr}`).value=R[i][0];ws.mergeCells(`K${rr}:O${rr}`);ws.getCell(`K${rr}`).value=R[i][1]??"";
+    ["A","H"].forEach(c=>Object.assign(ws.getCell(`${c}${rr}`),{font:{bold:true,size:9},alignment:{horizontal:"right",vertical:"middle"},fill:fill(XC.pale)}));
+    ["B","K"].forEach(c=>Object.assign(ws.getCell(`${c}${rr}`),{font:{size:10},alignment:{vertical:"middle",wrapText:true}}));
+    ["A","B","C","D","E","F","H","I","J","K","L","M","N","O"].forEach(c=>ws.getCell(`${c}${rr}`).border=bd)});
+  ws.getRow(r+7).height=30;r+=9;
+  const top=r;
+  if(foto){try{const id=wb.addImage({base64:foto,extension:"jpeg"});ws.addImage(id,{tl:{col:0,row:top-1},ext:{width:300,height:190}})}catch(x){}}
+  else{ws.mergeCells(`A${top}:F${top+7}`);Object.assign(ws.getCell(`A${top}`),{value:"Sin foto",alignment:{horizontal:"center",vertical:"middle"},font:{color:{argb:"FF999999"}}})}
+  ws.mergeCells(`H${r}:O${r}`);Object.assign(ws.getCell(`H${r}`),{value:"ESCALA PARA GRADOS DE HUMEDAD AL TACTO (Ar)",font:{bold:true,color:{argb:XC.white},size:9},fill:fill(XC.dark),alignment:{horizontal:"center"}});r++;
+  [["Grado","Descripción","Significado"],...GRADES.map(g=>[g.g,g.d,g.s])].forEach((row,i)=>{const rr=r+i;
+    ws.getCell(`H${rr}`).value=row[0];ws.mergeCells(`I${rr}:K${rr}`);ws.getCell(`I${rr}`).value=row[1];ws.mergeCells(`L${rr}:O${rr}`);ws.getCell(`L${rr}`).value=row[2];
+    ["H","I","J","K","L","M","N","O"].forEach(c=>{const cl=ws.getCell(`${c}${rr}`);cl.border=bd;cl.font={size:8.5,bold:i===0};cl.alignment={horizontal:"center",vertical:"middle"};if(i===0)cl.fill=fill(XC.light)});
+    if(i>0){const g=GRADES[i-1];Object.assign(ws.getCell(`H${rr}`),{fill:fill(argb(g.c)),font:{bold:true,size:9,color:{argb:argb(g.t)}}})}});
+  r=Math.max(r+8,top+10)+1;
+  ws.getCell(`A${r}`).value="LEYENDA:  X = Posición de manguera  ·  Profundidad de raíces en cm";ws.getCell(`A${r}`).font={italic:true,size:8.5,color:{argb:"FF555555"}};r+=2;
+  const header=(title)=>{ws.mergeCells(`A${r}:O${r}`);Object.assign(ws.getCell(`A${r}`),{value:title,font:{bold:true,color:{argb:XC.white},size:10},fill:fill(XC.mid),alignment:{vertical:"middle",indent:1}});ws.getRow(r).height=20;r++;
+    ws.getCell(`A${r}`).value="Pos. Mang.";POS.forEach((p,j)=>{const c=ws.getCell(`${C(j+1)}${r}`);c.value=e.manguera.some(i=>Math.round(i/3)===j)?"X":"";c.font={bold:true,color:{argb:"FF2B6CB0"}};c.alignment={horizontal:"center"};c.border=bd});ws.getCell(`A${r}`).font={bold:true,size:8.5};r++;
+    ws.getCell(`A${r}`).value="Prof. \\ Distancia";POS.forEach((p,j)=>{const c=ws.getCell(`${C(j+1)}${r}`);c.value=p==="0"?"0":p+" m";c.font={bold:true,size:8.5,color:{argb:(j===0||j===12||j===6)?XC.white:"FF333333"}};c.fill=fill(j===0||j===12?XC.red:j===6?XC.blk:XC.light);c.alignment={horizontal:"center"};c.border=bd});
+    Object.assign(ws.getCell(`O${r}`),{value:"PROMEDIO",font:{bold:true,size:8.5,color:{argb:XC.white}},fill:fill(XC.dark),alignment:{horizontal:"center"},border:bd});Object.assign(ws.getCell(`A${r}`),{font:{bold:true,size:8.5},fill:fill(XC.light),border:bd});r++};
+  const dataRow=(label,vals,kind)=>{ws.getCell(`A${r}`).value=label;Object.assign(ws.getCell(`A${r}`),{font:{bold:true,size:9},fill:fill(XC.pale),border:bd,alignment:{vertical:"middle"}});
+    vals.forEach((v,j)=>{const c=ws.getCell(`${C(j+1)}${r}`);c.border=bd;c.alignment={horizontal:"center",vertical:"middle"};c.font={size:9.5};
+      if(v===""||v==null)return;
+      if(kind==="hum"){const n=num(v);c.value=n!=null?n/100:v;c.numFmt="0.0%";const col=colorFor("hum",n);if(col){c.fill=fill(argb(col));c.font={size:9.5,color:{argb:lum(col)>.6?"FF1B2617":XC.white}}}}
+      else if(kind==="ce"){const n=num(v);c.value=n??v;c.numFmt="0.000"}
+      else if(kind==="grade"){c.value=v;const g=GMAP[v];if(g){c.fill=fill(argb(g.c));c.font={bold:true,size:9.5,color:{argb:argb(g.t)}}}}
+      else if(kind==="int"){const n=num(v);c.value=n??v;const col=colorFor("root",n);if(col){c.fill=fill(argb(col));c.font={size:9.5,color:{argb:n>5?XC.white:"FF1B2617"}}}}
+      else if(kind==="pres"){c.value=v==="-"?"–":v}
+      else{const n=num(v);c.value=n??v}});
+    const o=ws.getCell(`O${r}`);o.border=bd;o.alignment={horizontal:"center"};o.font={bold:true,size:9.5};o.fill=fill(XC.light);
+    if(kind==="hum"){o.value={formula:`IFERROR(AVERAGE(B${r}:N${r}),"")`};o.numFmt="0.00%"}
+    else if(kind==="ce"){o.value={formula:`IFERROR(AVERAGE(B${r}:N${r}),"")`};o.numFmt="0.0000"}
+    else if(kind==="int"||kind==="cm"){o.value={formula:`IFERROR(AVERAGE(B${r}:N${r}),"")`};o.numFmt="0.0"}
+    else if(kind==="grade")o.value=mode(vals)||"";
+    else if(kind==="pres"){const x=vals.filter(z=>z==="/"||z==="-");o.value=x.length?x.filter(z=>z==="/").length/x.length:"";o.numFmt="0%"}
+    r++};
+  header("GRADOS DE HUMEDAD AL TACTO (Ar)");DK.forEach((d,i)=>dataRow(`${DEP[i]} m`,e.tacto[d],"grade"));r++;
+  header("SENSOR");DK.forEach((d,i)=>{dataRow(`${DEP[i]} m · Humedad (%)`,e.hum[d],"hum");dataRow(`${DEP[i]} m · CE (dS/m)`,e.ce[d],"ce")});r++;
+  if(e.sondaOn){header("SONDA");DK.forEach((d,i)=>{dataRow(`${DEP[i]} m · Humedad (%)`,e.sHum[d],"hum");dataRow(`${DEP[i]} m · CE (dS/m)`,e.sCe[d],"ce")});r++}
+  ws.mergeCells(`A${r}:O${r}`);Object.assign(ws.getCell(`A${r}`),{value:e.raizModo==="jovenes"?"ESCALA DE EVALUACIÓN DE RAÍCES DE SOSTÉN  ·  RAÍCES JÓVENES: / Presencia  – Ausencia":"ESCALA DE EVALUACIÓN DE RAÍCES DE SOSTÉN Y ABSORBENTES",font:{bold:true,size:9,color:{argb:XC.white}},fill:fill(XC.dark),alignment:{horizontal:"center"}});r++;
+  ws.getCell(`A${r}`).value="GRADO";ws.getCell(`A${r+1}`).value="DESCRIPCIÓN";
+  ROOTPCT.forEach((p,j)=>{const a=ws.getCell(`${C(j+2)}${r}`),b=ws.getCell(`${C(j+2)}${r+1}`);a.value=j;b.value=p;[a,b].forEach(x=>{x.border=bd;x.alignment={horizontal:"center",wrapText:true};x.font={size:8,bold:x===a}});a.fill=fill(argb(colorFor("root",j)));if(j>5)a.font={size:8,bold:true,color:{argb:XC.white}}});
+  [ws.getCell(`A${r}`),ws.getCell(`A${r+1}`)].forEach(x=>{x.font={bold:true,size:8.5};x.fill=fill(XC.light);x.border=bd});ws.getRow(r+1).height=24;r+=3;
+  header("PROFUNDIDAD Y RAÍCES DE SOSTÉN (0 – 10)");DK.forEach((d,i)=>dataRow(`${DEP[i]} m`,e.sosten[d],"int"));dataRow("Prof. de raíces (cm)",e.prof,"cm");r++;
+  header(e.raizModo==="jovenes"?"RAÍCES JÓVENES (/ presencia · – ausencia)":"RAÍCES ABSORBENTES (0 – 10)");DK.forEach((d,i)=>dataRow(`${DEP[i]} m`,e.absorb[d],e.raizModo==="jovenes"?"pres":"int"));r+=2;
+  if(firma){try{const id=wb.addImage({base64:firma,extension:"png"});ws.addImage(id,{tl:{col:9,row:r-1},ext:{width:200,height:60}})}catch(x){}}
+  r+=4;ws.mergeCells(`J${r}:N${r}`);Object.assign(ws.getCell(`J${r}`),{value:"V°B° JEFE DE PRODUCCIÓN",font:{bold:true,size:9},alignment:{horizontal:"center"},border:{top:{style:"thin"}}});r++;
+  ws.mergeCells(`J${r}:N${r}`);ws.getCell(`J${r}`).value="Nombre: "+(e.voboNombre||"");ws.getCell(`J${r}`).alignment={horizontal:"center"};ws.getCell(`J${r}`).font={size:9};
+  if(e.voboFecha){r++;ws.mergeCells(`J${r}:N${r}`);ws.getCell(`J${r}`).value="Fecha V°B°: "+e.voboFecha;ws.getCell(`J${r}`).alignment={horizontal:"center"};ws.getCell(`J${r}`).font={size:8.5,color:{argb:"FF666666"}}}
+  const buf=await wb.xlsx.writeBuffer();await save(fname(e,"xlsx"),new Blob([buf]));
+  }catch(err){console.error(err);toast("No se pudo generar el Excel")}
+}
+/* --- Excel: consolidado --- */
+async function exportAll(L){
+  if(!L.length){toast("No hay evaluaciones para exportar");return}if(typeof ExcelJS==="undefined"){toast("No cargó la librería de Excel");return}
+  try{
+  const wb=new ExcelJS.Workbook();
+  const head=(ws,cols)=>{ws.columns=cols.map(c=>({header:c[0],key:c[1],width:c[2]||12}));const h=ws.getRow(1);h.font={bold:true,color:{argb:XC.white},size:10};h.fill=fill(XC.dark);h.alignment={vertical:"middle",wrapText:true};h.height=32;ws.views=[{state:"frozen",ySplit:1}];ws.autoFilter={from:"A1",to:{row:1,column:cols.length}}};
+  const s1=wb.addWorksheet("Resumen");
+  head(s1,[["Fecha","fecha",11],["Semana","sem",8],["Fundo","fundo",12],["Parcela","par",8],["Lote","lote",8],["Turno","turno",7],["Hora eval.","hora",9],["Evaluador","ev",18],["Q gotero (l/h)","q",9],["CU (%)","cu",8],["LR (m3/Ha/día)","lr",9],["Ciclos/día","cic",8],["H. inicio riego","hi",9],["H. fin riego","hf",9],["Intervalo (h)","int",9],
+    ["Grado predom.","g",9],["Grado 0.3","g1",8],["Grado 0.6","g2",8],["Grado 0.9","g3",8],["Hum 0.3 (%)","h1",9],["Hum 0.6 (%)","h2",9],["Hum 0.9 (%)","h3",9],["Hum prom (%)","h",9],["CE 0.3","c1",8],["CE 0.6","c2",8],["CE 0.9","c3",8],["CE prom","c",8],
+    ["Sonda hum prom (%)","sh",10],["Sostén 0.3","s1",8],["Sostén 0.6","s2",8],["Sostén 0.9","s3",8],["Sostén prom","s",8],["Absorb./Jóv. 0.3","a1",9],["Absorb./Jóv. 0.6","a2",9],["Absorb./Jóv. 0.9","a3",9],["Prof. raíz prom (cm)","pr",9],["Prof. raíz máx (cm)","pm",9],["Pos. manguera (m)","mg",14],["Observaciones","obs",30],["Estado","est",11],["V°B°","vb",16]]);
+  const s2=wb.addWorksheet("Detalle");
+  head(s2,[["Fecha","fecha",11],["Semana","sem",8],["Fundo","fundo",12],["Parcela","par",8],["Lote","lote",8],["Turno","turno",7],["Profundidad (m)","dep",10],["Distancia (m)","pos",10],["Lado","lado",7],["Grado tacto","g",9],["Humedad sensor (%)","h",11],["CE sensor (dS/m)","c",11],["Humedad sonda (%)","sh",11],["CE sonda (dS/m)","sc",11],["Raíz sostén (0-10)","s",11],["Raíz absorb./jóv.","a",11],["Prof. raíz (cm)","pr",10]]);
+  const n2=v=>{const n=num(v);return n==null?null:+n.toFixed(4)};
+  [...L].sort((a,b)=>(a.fecha||"").localeCompare(b.fecha||"")).forEach(e=>{const s=stats(e);
+    s1.addRow({fecha:fmtF(e.fecha),sem:num(e.semana),fundo:e.fundo,par:e.parcela,lote:e.lote,turno:e.turno,hora:e.horaEval,ev:e.evaluador,q:n2(e.qGotero),cu:n2(e.cu),lr:n2(e.lr),cic:n2(e.ciclos),hi:e.hIniRiego,hf:e.hFinRiego,int:n2(e.intervalo)??e.intervalo,
+      g:s.tacto,g1:s.tactoD[0],g2:s.tactoD[1],g3:s.tactoD[2],h1:s.humD[0]&&+s.humD[0].toFixed(2),h2:s.humD[1]&&+s.humD[1].toFixed(2),h3:s.humD[2]&&+s.humD[2].toFixed(2),h:s.hum&&+s.hum.toFixed(2),c1:s.ceD[0]&&+s.ceD[0].toFixed(4),c2:s.ceD[1]&&+s.ceD[1].toFixed(4),c3:s.ceD[2]&&+s.ceD[2].toFixed(4),c:s.ce&&+s.ce.toFixed(4),
+      sh:e.sondaOn?n2(mean(DK.flatMap(d=>e.sHum[d]))):null,s1:s.sostD[0]&&+s.sostD[0].toFixed(2),s2:s.sostD[1]&&+s.sostD[1].toFixed(2),s3:s.sostD[2]&&+s.sostD[2].toFixed(2),s:s.sost&&+s.sost.toFixed(2),
+      a1:s.absD[0]==null?null:(e.raizModo==="jovenes"?Math.round(s.absD[0])+"% pres.":+s.absD[0].toFixed(2)),a2:s.absD[1]==null?null:(e.raizModo==="jovenes"?Math.round(s.absD[1])+"% pres.":+s.absD[1].toFixed(2)),a3:s.absD[2]==null?null:(e.raizModo==="jovenes"?Math.round(s.absD[2])+"% pres.":+s.absD[2].toFixed(2)),
+      pr:s.prof&&+s.prof.toFixed(1),pm:s.profMax,mg:e.manguera.map(i=>(-1.8+i*.1).toFixed(1)).join("; "),obs:e.observaciones,est:e.estado==="aprobada"?"Aprobada":e.estado==="completa"?"Pendiente V°B°":"Borrador",vb:e.voboNombre});
+    DK.forEach((d,r)=>POS.forEach((p,i)=>{const vals=[e.tacto[d][i],e.hum[d][i],e.ce[d][i],e.sHum[d][i],e.sCe[d][i],e.sosten[d][i],e.absorb[d][i]];if(vals.every(v=>v===""))return;
+      s2.addRow({fecha:fmtF(e.fecha),sem:num(e.semana),fundo:e.fundo,par:e.parcela,lote:e.lote,turno:e.turno,dep:+DEP[r],pos:+p,lado:SIDE(i),g:e.tacto[d][i]||null,h:n2(e.hum[d][i]),c:n2(e.ce[d][i]),sh:n2(e.sHum[d][i]),sc:n2(e.sCe[d][i]),s:n2(e.sosten[d][i]),a:e.absorb[d][i]===""?null:(e.raizModo==="jovenes"?(e.absorb[d][i]==="/"?"Presencia":"Ausencia"):n2(e.absorb[d][i])),pr:r===0?n2(e.prof[i]):null})}))});
+  const buf=await wb.xlsx.writeBuffer();await save(`Calicatas_consolidado_${today()}.xlsx`,new Blob([buf]));
+  }catch(err){console.error(err);toast("No se pudo generar el Excel")}
+}
+$("#bExpAll").onclick=()=>exportAll(expList());
+$("#bExpList").onclick=()=>exportAll(filtered());
+
+/* --- PDF cartilla --- */
+async function exportPdf(e){
+  if(!window.jspdf){toast("No cargó la librería de PDF");return}
+  try{
+  const foto=await imgOf(e,"foto"),firma=await imgOf(e,"firma");
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:"pt",format:"a4"});const PW=595,PH=842,M=28;let y=M;
+  const F=(h)=>doc.setFillColor(...hex2rgb(h)),T=(h)=>doc.setTextColor(...hex2rgb(h)),D=(h)=>doc.setDrawColor(...hex2rgb(h));
+  F("#1d3216");doc.rect(M,y,PW-2*M,22,"F");T("#ffffff");doc.setFont("helvetica","bold");doc.setFontSize(9);
+  doc.text("EVALUACIÓN DE GRADOS DE HUMEDAD AL TACTO, PROFUNDIDAD Y DISTRIBUCIÓN DE RAICES EN EL PERFIL DEL SUELO",PW/2,y+14,{align:"center"});y+=30;
+  const L=[["FUNDO:",e.fundo],["PARCELA:",e.parcela],["LOTE:",e.lote],["TURNO:",e.turno],["FECHA EVAL.:",fmtF(e.fecha)],["SEMANA EVAL.:",e.semana],["HORA EVAL.:",e.horaEval],["NOMBRE EVALUADOR:",e.evaluador]];
+  const R=[["Q Gotero (l/h):",e.qGotero],["CU (%):",e.cu],["LR (m3/Ha/dia):",e.lr],["Ciclos Riego / Dia:",e.ciclos],["Hora Inicio Riego:",e.hIniRiego],["Hora Fin Riego:",e.hFinRiego],["Intervalo de Riego (h):",e.intervalo],["OBSERVACIONES:",""]];
+  doc.setFontSize(7.5);D("#b8c4aa");doc.setLineWidth(.5);
+  L.forEach((p,i)=>{const yy=y+i*12;[[M,p],[M+275,R[i]]].forEach(([x,q])=>{F("#f6f9ea");doc.rect(x,yy,92,12,"FD");doc.rect(x+92,yy,170,12,"S");T("#1b2617");doc.setFont("helvetica","bold");doc.text(q[0],x+89,yy+8.5,{align:"right"});doc.setFont("helvetica","normal");doc.text(String(q[1]||""),x+96,yy+8.5)})});
+  doc.setFontSize(7);const ob=doc.splitTextToSize(e.observaciones||"",162).slice(0,1);doc.text(ob,M+275+96,y+7*12+8.5);
+  y+=8*12+8;
+  if(e.observaciones&&doc.splitTextToSize(e.observaciones,162).length>1){doc.setFontSize(7);T("#4b5a45");const t=doc.splitTextToSize("Obs.: "+e.observaciones,PW-2*M).slice(0,3);doc.text(t,M,y+6);y+=t.length*9+4}
+  const ph=118;
+  if(foto){try{doc.addImage(foto,"JPEG",M,y,178,ph,undefined,"FAST")}catch(x){}}else{D("#cfd7c3");doc.rect(M,y,178,ph);T("#7c8a76");doc.text("Sin foto",M+89,y+ph/2,{align:"center"})}
+  let sx=M+190;F("#1d3216");doc.rect(sx,y,PW-M-sx,13,"F");T("#ffffff");doc.setFont("helvetica","bold");doc.setFontSize(7.5);doc.text("ESCALA PARA GRADOS DE HUMEDAD AL TACTO (Ar)",sx+(PW-M-sx)/2,y+9,{align:"center"});
+  const sw=PW-M-sx;let yy=y+13;doc.setFontSize(7);
+  [["Grado","Descripción","Significado"],...GRADES.map(g=>[g.g,g.d,g.s])].forEach((rw,i)=>{const h=13.5;
+    if(i===0){F("#edf3d3");doc.rect(sx,yy,sw,h,"F")}
+    if(i>0){F(GRADES[i-1].c);doc.rect(sx,yy,34,h,"F")}
+    D("#b8c4aa");doc.rect(sx,yy,34,h);doc.rect(sx+34,yy,(sw-34)*.48,h);doc.rect(sx+34+(sw-34)*.48,yy,(sw-34)*.52,h);
+    T(i>0?GRADES[i-1].t:"#1b2617");doc.setFont("helvetica","bold");doc.text(rw[0],sx+17,yy+9.5,{align:"center"});
+    T("#1b2617");doc.setFont("helvetica",i===0?"bold":"normal");doc.text(rw[1],sx+34+(sw-34)*.24,yy+9.5,{align:"center"});doc.text(rw[2],sx+34+(sw-34)*.74,yy+9.5,{align:"center"});yy+=h});
+  y+=ph+10;
+  doc.setFontSize(7);T("#4b5a45");doc.setFont("helvetica","normal");doc.text("LEYENDA:  X = Posición de manguera   ●  = Profundidad de raíces",M,y);y+=8;
+  const lw=58,cw=(PW-2*M-lw-40)/13;
+  const gridP=(title,k,kind,sub)=>{
+    if(y>PH-150){doc.addPage();y=M}
+    F("#355a25");doc.rect(M,y,PW-2*M,13,"F");T("#ffffff");doc.setFont("helvetica","bold");doc.setFontSize(7.5);doc.text(title,M+5,y+9);y+=15;
+    doc.setFontSize(6.5);T("#1b2617");doc.text("Pos. Mang.",M+2,y+7);
+    for(let j=0;j<13;j++){D("#cfd7c3");doc.rect(M+lw+j*cw,y,cw,10);if(e.manguera.some(i=>Math.round(i/3)===j)){T("#2b6cb0");doc.setFont("helvetica","bold");doc.text("X",M+lw+j*cw+cw/2,y+7.5,{align:"center"})}}y+=12;
+    POS.forEach((p,j)=>{F(j===0||j===12?"#c00000":j===6?"#111111":"#edf3d3");doc.rect(M+lw+j*cw,y,cw,11,"F");T(j===0||j===12||j===6?"#ffffff":"#1b2617");doc.setFont("helvetica","bold");doc.text(p==="0"?"0":p+" m",M+lw+j*cw+cw/2,y+8,{align:"center"})});
+    F("#1d3216");doc.rect(M+lw+13*cw,y,40,11,"F");T("#ffffff");doc.text(kind==="grade"?"PREDOM.":"PROM.",M+lw+13*cw+20,y+8,{align:"center"});y+=11;
+    const rh=sub?24:18;
+    DK.forEach((d,r)=>{F("#f6f9ea");doc.rect(M,y,lw,rh,"F");T("#28441d");doc.setFont("helvetica","bold");doc.setFontSize(8);doc.text(DEP[r]+" m",M+lw/2,y+rh/2+3,{align:"center"});
+      POS.forEach((p,j)=>{const val=e[k][d][j];const x=M+lw+j*cw;let bg=null,fg="#1b2617";
+        if(val!==""){if(kind==="grade"&&GMAP[val]){bg=GMAP[val].c;fg=GMAP[val].t}else if(kind==="hum"){bg=colorFor("hum",val);if(bg)fg=lum(bg)>.6?"#1b2617":"#ffffff"}else if(kind==="int"){bg=colorFor("root",val);if(bg)fg=num(val)>5?"#ffffff":"#1b2617"}}
+        if(bg){F(bg);doc.rect(x,y,cw,rh,"F")}D("#cfd7c3");doc.rect(x,y,cw,rh);
+        T(fg);doc.setFont("helvetica","bold");doc.setFontSize(7.5);if(val!=="")doc.text(val==="-"?"–":String(val),x+cw/2,y+(sub?10:rh/2+3),{align:"center"});
+        if(sub){const sv=e[sub][d][j];if(sv!==""){doc.setFont("helvetica","normal");doc.setFontSize(6.3);doc.text(String(sv==="-"?"–":sv),x+cw/2,y+19,{align:"center"})}}
+        if(k==="sosten"){const pr=num(e.prof[j]);if(pr!=null){const lvl=pr<=30?0:pr<=60?1:2;if(lvl===r){F("#2b6cb0");doc.circle(x+cw-5,y+rh-5,2.6,"F")}}}});
+      const av=kind==="grade"?(mode(e[k][d])||"—"):kind==="hum"?fx(mean(e[k][d]),2)+"%":fx(mean(e[k][d]),kind==="int"?1:2);
+      F("#edf3d3");doc.rect(M+lw+13*cw,y,40,rh,"F");D("#cfd7c3");doc.rect(M+lw+13*cw,y,40,rh);T("#1d3216");doc.setFont("helvetica","bold");doc.setFontSize(7.5);doc.text(av,M+lw+13*cw+20,y+rh/2+3,{align:"center"});
+      if(sub&&!(sub==="absorb"&&e.raizModo==="jovenes")){const sa=mean(e[sub][d]);if(sa!=null){doc.setFont("helvetica","normal");doc.setFontSize(6.3);doc.text(fx(sa,sub==="absorb"?1:3),M+lw+13*cw+20,y+rh-3,{align:"center"})}}
+      y+=rh});
+    y+=8};
+  gridP("GRADOS DE HUMEDAD AL TACTO (Ar)","tacto","grade");
+  gridP("SENSOR · Humedad (%)  /  CE (dS/m) en texto pequeño","hum","hum","ce");
+  if(e.sondaOn)gridP("SONDA · Humedad (%)  /  CE (dS/m)","sHum","hum","sCe");
+  gridP(`PROFUNDIDAD Y RAÍCES DE SOSTÉN (0–10)  /  ${e.raizModo==="jovenes"?"Raíces jóvenes (/ –)":"Absorbentes (0–10)"} en texto pequeño`,"sosten","int","absorb");
+  doc.setFontSize(6.8);T("#4b5a45");doc.setFont("helvetica","normal");
+  const pt=e.prof.map((p,i)=>p===""?"":`${POS[i]}${SIDE(i)[0]}: ${p}`).filter(Boolean).join("   ");
+  doc.text("Profundidad de raíces (cm):  "+(pt||"—"),M,y);y+=10;
+  doc.text("Escala raíces: "+ROOTPCT.map((p,i)=>`${i}=${p}`).join("  "),M,y);y+=8;
+  if(y>PH-90){doc.addPage();y=M}
+  y=Math.max(y+14,PH-92);
+  if(firma){try{doc.addImage(firma,"PNG",PW-M-190,y-4,150,45)}catch(x){}}
+  D("#1b2617");doc.line(PW-M-200,y+44,PW-M-30,y+44);T("#1b2617");doc.setFont("helvetica","bold");doc.setFontSize(8);doc.text("V°B° JEFE DE PRODUCCIÓN",PW-M-115,y+54,{align:"center"});
+  doc.setFont("helvetica","normal");doc.text("Nombre: "+(e.voboNombre||""),PW-M-115,y+65,{align:"center"});if(e.voboFecha){doc.setFontSize(7);T("#7c8a76");doc.text(e.voboFecha,PW-M-115,y+75,{align:"center"})}
+  doc.setFontSize(6.5);T("#9aa595");doc.text(`Generado ${fmtF(today())} ${nowHM()} · Estado: ${e.estado==="aprobada"?"Aprobada":e.estado==="completa"?"Pendiente V°B°":"Borrador"}`,M,PH-16);
+  save(fname(e,"pdf"),doc.output("arraybuffer"));
+  }catch(err){console.error(err);toast("No se pudo generar el PDF")}
+}
+
+/* ===== init ===== */
+merge();go("vHome");
+/* ===== instalación (PWA) ===== */
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+let instEv=null;
+window.addEventListener("beforeinstallprompt",ev=>{ev.preventDefault();instEv=ev;$("#install").classList.remove("hidden");$("#instBtn").classList.remove("hidden")});
+$("#instBtn").onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$("#instBtn").classList.add("hidden")};
+window.addEventListener("appinstalled",()=>{$("#install").classList.add("hidden");toast("✓ App instalada")});
+if(window.matchMedia("(display-mode: standalone)").matches)$("#install").classList.add("hidden");
+
+/* ===== sincronización con Google Sheets ===== */
+(async()=>{
+  const API=(window.CALICATAS_API||"").trim();
+  const setSync=(t,on)=>{$("#syncT").textContent=t;$("#sync").classList.toggle("off",!on)};
+  if(!API){setSync("Solo este equipo",false);return}
+  db={collection:()=>({doc:id=>({
+    set:async b=>{const r=await apiPost({action:"set",item:b});if(!r.ok)throw new Error(r.error);
+      ["foto","firma"].forEach(f=>{if(String(b[f]||"").startsWith("data:"))IMG[b.id+":"+f]=b[f];else if(!b[f])delete IMG[b.id+":"+f]})},
+    delete:async()=>{const r=await apiPost({action:"delete",id});if(!r.ok)throw new Error(r.error)}})})};
+  let busy=false;
+  async function pushLocal(){const L=lsGet(LS_LOCAL,{});const ids=Object.keys(L);if(!ids.length)return;let n=0;
+    for(const id of ids){try{await db.collection(COLL).doc(id).set(L[id]);delete L[id];n++}catch(e){break}}
+    lsSet(LS_LOCAL,L);if(n)toast(`☁ ${n} evaluación${n===1?"":"es"} subida${n===1?"":"s"} a la nube`)}
+  async function pull(){if(busy)return;busy=true;
+    try{const r=await apiGet({});if(!r.ok)throw new Error(r.error);
+      cloud=r.items;setSync("Sincronizado",true);await pushLocal();
+      merge();if(curView==="vHome")renderHome();else if(curView==="vList")renderList();else if(curView==="vExp")renderExp();
+    }catch(e){setSync(navigator.onLine?"Sin nube · local":"Sin conexión",false)}
+    finally{busy=false}}
+  await pull();
+  setInterval(()=>{if(document.visibilityState==="visible")pull()},60000);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pull()});
+  window.addEventListener("online",pull);
+})();
+async function apiGet(params){const u=new URL(window.CALICATAS_API);Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,v));u.searchParams.set("_",Date.now());const r=await fetch(u,{redirect:"follow"});return r.json()}
+async function apiPost(body){const r=await fetch(window.CALICATAS_API,{method:"POST",body:JSON.stringify(body),redirect:"follow"});return r.json()}
+/* imágenes: en la nube se guardan aparte y se cargan cuando se necesitan (IMG declarado arriba) */
+function imgSrc(e,f){const v=e[f]||"";if(v.startsWith("data:"))return v;return IMG[e.id+":"+f]||""}
+async function imgOf(e,f){const v=e[f]||"";if(!v)return "";if(v.startsWith("data:"))return v;const k=e.id+":"+f;if(IMG[k])return IMG[k];
+  if(!window.CALICATAS_API)return "";try{const r=await apiGet({action:"img",id:e.id,f});if(r.ok&&r.data)IMG[k]=r.data}catch(x){}return IMG[k]||""}
+})();
+</script>
+</body>
+</html>
